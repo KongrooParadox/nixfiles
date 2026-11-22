@@ -773,7 +773,7 @@
         "flake-parts": "flake-parts_2",
         "nix-oci": "nix-oci",
         "nixpkgs": [
-          "nixpkgs-stable"
+          "nixpkgs-unstable"
         ]
       },
       "locked": {
