@@ -207,11 +207,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793650634,
-        "narHash": "sha256-Q0UgbyUtjJQpm2XRQzs7r2dY67K7RApi/0O41dPhaL8=",
+        "lastModified": 1797208433,
+        "narHash": "sha256-GFBTFD8Ggd+dmsBwderAwK4/s716ldB8s1fTz8xuMmk=",
         "owner": "KongrooParadox",
         "repo": "bc250-nixos",
-        "rev": "982f6c0075eea621e7c86ee7f9d240eec8ce5ac0",
+        "rev": "37c314bfb8a258c03b5697e0c8f43fc8576d40d8",
         "type": "github"
       },
       "original": {
@@ -789,6 +789,24 @@
         "ref": "main",
         "type": "git",
         "url": "ssh://git@gitlab.com/mirai-gadget-laboratory/k8s-nix/k8s-nix-infra.git"
+      }
+    },
+    "kelvaroq-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797436548,
+        "narHash": "sha256-45L+g2dkFx4PJQP8KQ4T4427YKYoIumvqYRLdOqgE6c=",
+        "ref": "main",
+        "rev": "233b89f471d19053ba3a5dbb10b76ae06cf6e372",
+        "revCount": 3,
+        "type": "git",
+        "url": "ssh://git@github.com/fablinoo/kelvaroq.git"
+      },
+      "original": {
+        "ref": "main",
+        "rev": "233b89f471d19053ba3a5dbb10b76ae06cf6e372",
+        "type": "git",
+        "url": "ssh://git@github.com/fablinoo/kelvaroq.git"
       }
     },
     "latex-docs": {
@@ -1459,6 +1477,25 @@
         "type": "github"
       }
     },
+    "port-testbench": {
+      "inputs": {
+        "kelvaroq-source": "kelvaroq-source"
+      },
+      "locked": {
+        "lastModified": 1797469205,
+        "narHash": "sha256-qnXh35SCtpUrZHHkytxM6BxBrVqDLt4SCPPxTZdsU4s=",
+        "owner": "KongrooParadox",
+        "repo": "port-testbench",
+        "rev": "a94a7ac8b7118fdba3779714e4b7a711a2c23bd5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "KongrooParadox",
+        "ref": "develop",
+        "repo": "port-testbench",
+        "type": "github"
+      }
+    },
     "proxmox-nixos": {
       "inputs": {
         "flake-compat": "flake-compat_2",
@@ -1560,6 +1597,7 @@
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
         "nvim-wrapper": "nvim-wrapper",
+        "port-testbench": "port-testbench",
         "proxmox-nixos": "proxmox-nixos",
         "sops-nix": "sops-nix",
         "steam-asahi": "steam-asahi",
