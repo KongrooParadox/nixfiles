@@ -37,6 +37,12 @@
         ];
       };
     };
-    sops.secrets."github/api-key" = { };
+    # Flake fetches run in the unprivileged nix client, which must read the
+    # !included access-tokens file; the sops-nix default (root-only 0400)
+    # left clients with no token and private github: inputs fetched as 404.
+    sops.secrets."github/api-key" = {
+      group = "wheel";
+      mode = "0440";
+    };
   };
 }
