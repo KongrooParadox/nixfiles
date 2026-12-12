@@ -22,7 +22,7 @@
       ];
     };
 
-    boot.kernelPackages = pkgs.linuxPackages_7_3;
+    boot.kernelPackages = pkgs.linuxPackages_7_2;
 
     environment.systemPackages = [
       pkgs.rocmPackages.rocm-smi

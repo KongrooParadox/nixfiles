@@ -76,6 +76,7 @@
       url = "github:Jovian-Experiments/Jovian-NixOS";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    port-testbench.url = "github:KongrooParadox/port-testbench/develop";
   };
 
   outputs =

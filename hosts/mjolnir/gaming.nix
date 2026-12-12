@@ -1,5 +1,12 @@
-{ config, lib, ... }:
 {
+  config,
+  inputs,
+  lib,
+  ...
+}:
+{
+  imports = [ inputs.port-testbench.nixosModules.default ];
+
   config = lib.mkIf (config.mjolnir.role == "gaming") {
     kp.gaming.box = {
       enable = true;
@@ -8,5 +15,6 @@
     };
 
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
+    protonPorts.dataDirectory = "/home/ops/Games/port-data";
   };
 }
