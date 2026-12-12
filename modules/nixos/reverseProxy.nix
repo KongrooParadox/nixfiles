@@ -195,7 +195,10 @@ in
         email = cfg.acme.email;
         dnsProvider = cfg.acme.dnsProvider;
         environmentFile = cfg.acme.environmentFile;
-        dnsPropagationCheck = true;
+        # Replaces the removed dnsPropagationCheck=true: keep both halves of
+        # lego's propagation check, incl. the recursive check via dnsResolver.
+        dnsAuthoritativePropagationCheck = true;
+        dnsRecursivePropagationCheck = true;
         dnsResolver = "9.9.9.9:53";
         group = "nginx";
       };
