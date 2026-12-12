@@ -1574,6 +1574,22 @@
         "type": "github"
       }
     },
+    "port-testbench": {
+      "locked": {
+        "lastModified": 1797042341,
+        "narHash": "sha256-9AjU73b1DUeBXmDYIz752xMkeFBXGnv8RKe/4WC+hO8=",
+        "owner": "KongrooParadox",
+        "repo": "port-testbench",
+        "rev": "ceac19f4422095b247777a0814a898b88d625be2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "KongrooParadox",
+        "ref": "develop",
+        "repo": "port-testbench",
+        "type": "github"
+      }
+    },
     "proxmox-nixos": {
       "inputs": {
         "flake-compat": "flake-compat_3",
@@ -1675,6 +1691,7 @@
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
         "nvim-wrapper": "nvim-wrapper",
+        "port-testbench": "port-testbench",
         "proxmox-nixos": "proxmox-nixos",
         "sops-nix": "sops-nix",
         "steam-asahi": "steam-asahi",

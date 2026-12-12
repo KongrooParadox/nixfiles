@@ -1,12 +1,22 @@
 {
   config,
   lib,
+  inputs,
   pkgs,
   ...
 }:
 {
+  imports = [ inputs.port-testbench.nixosModules.default ];
+
   config = lib.mkIf (config.mjolnir.role == "gaming") {
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
+    protonPorts = {
+      miniXS.enable = true;
+      ports.minixs = {
+        # Create this writable directory for the Steam user first.
+        workingDirectory = "/home/ops/Games/MiniXS-data";
+      };
+    };
 
     jovian = {
       decky-loader.enable = false;
