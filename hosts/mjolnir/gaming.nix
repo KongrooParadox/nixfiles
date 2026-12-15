@@ -8,8 +8,12 @@
 {
   imports = [ inputs.port-testbench.nixosModules.default ];
 
+  options.mjolnir.virtualDisplay.enable = lib.mkEnableOption "the gaming virtual connector" // {
+    default = true;
+  };
+
   config = lib.mkIf (config.mjolnir.role == "gaming") {
-    boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
+    boot.kernelParams = lib.optional config.mjolnir.virtualDisplay.enable "amdgpu.virtual_display=0000:01:00.0,1";
     protonPorts = {
       dataDirectory = "/home/ops/Games/port-data";
       larp.enable = true;
