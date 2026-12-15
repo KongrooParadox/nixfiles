@@ -1,0 +1,156 @@
+# BC-250 kernel acceptance test
+
+This is a disposable build and one-boot hardware test for the BC-250 kernel in
+PR #19 of [bc250-nixos](https://github.com/KongrooParadox/bc250-nixos/pull/19).
+The `mjolnir-kernel-test` configuration pins that checkout to
+`c0c6182c5c555ed6a96e7891e704740c1f52b21f` and its kernel-build nixpkgs to
+`d80303f81960ce9fb2a936d5346dc2d84b847b6f`. The host system retains the
+normal host nixpkgs and legacy BC-250 module pins. The candidate uses the physical
+display and omits the two LLM specialisations.
+The test target is separate from `mjolnir`; it does not replace or activate the
+gaming configuration.
+
+## Build and inspect, without activating
+
+From this repository on an x86_64-linux Nix builder with flakes enabled, in Bash:
+
+```bash
+set -eu
+cfg=.#nixosConfigurations.mjolnir-kernel-test.config
+test "$(nix eval --raw "$cfg.boot.kernelPackages.kernel.drvPath")" = \
+  /nix/store/c44cw1jkwc2xd4sczlm06icbd7qwj0k8-linux-bc250-7.3.8.drv
+nix eval --json "$cfg.boot.kernelModules"
+nix eval --json "$cfg.boot.kernelParams"
+nix eval --json .#nixosConfigurations.mjolnir.config.boot.kernelParams
+nix build --no-update-lock-file "$cfg.system.build.toplevel"
+nix eval --json .#nixosConfigurations.mjolnir-kernel-test.config.boot.extraModulePackages \
+  --apply 'builtins.map (module: module.pname or module.name)'
+```
+
+The extra-module list may include `evdi`, but must not include `bc250-amdgpu`
+or `nct6687d`; the test configuration asserts this. The candidate kernel
+provides in-tree AMDGPU and nct6687. The test also disables the legacy GPU patch
+bundle, software core unlock, legacy GPU governor and SMU SRAM patch. The
+candidate leaves CMOS/UMA as found and explicitly loads in-tree nct6687
+without the legacy force option. Compare the kernel parameter lists and
+confirm storage and other required parameters remain present.
+
+The build produces `./result`. Inspect the generated initrd and retain its
+store path with the test record. Mjolnir's root filesystem is XFS on NVMe; verify
+NVMe and XFS are present in the initrd or built into the exact kernel, and record
+any firmware it includes or needs. For example, with the pinned nixpkgs' dracut
+inspection tool:
+
+```bash
+nix shell github:NixOS/nixpkgs/d80303f81960ce9fb2a936d5346dc2d84b847b6f#dracut \
+  -c lsinitrd ./result/initrd
+```
+
+Do not use `nixos-rebuild switch` or `nixos-rebuild test` for this check.
+
+## One supervised boot on Mjolnir
+
+Only the owner at the physical console should stage the entry, from Bash. Start on the
+known-good gaming generation with a monitor, keyboard and working boot menu.
+Keep this shell open through staging. Record the known-good system path,
+generation and exact entry ID locally. Stop if the booted system, running
+system and primary profile differ, a one-shot is already scheduled, or the
+persistent default cannot be identified as the known-good entry.
+
+```bash
+set -eu
+good=$(readlink -e /run/booted-system)
+test "$good" = "$(readlink -e /run/current-system)"
+test "$good" = "$(readlink -e /nix/var/nix/profiles/system)"
+candidate=$(readlink -e ./result)
+test "$candidate" != "$good"
+sudo bootctl status --no-pager
+sudo bootctl list --no-pager
+sudo nix-env --profile /nix/var/nix/profiles/system --list-generations
+```
+
+A named profile alone does not protect the default: `nixos-rebuild boot`
+can change the persistent selection. Stage the already inspected closure
+under a fresh named profile. Regenerate entries using the **known-good**
+generation's boot script. The pinned systemd-boot builder enumerates
+`system-profiles` and uses the supplied generation for its default.
+
+```bash
+profile=/nix/var/nix/profiles/system-profiles/mjolnir-kernel-test
+test ! -e "$profile" && test ! -L "$profile" || exit 1
+sudo mkdir -p /nix/var/nix/profiles/system-profiles
+sudo nix-env --profile "$profile" --set "$candidate"
+sudo "$good/bin/switch-to-configuration" boot
+test "$(readlink -e /nix/var/nix/profiles/system)" = "$good"
+sudo bootctl list --no-pager
+sudo bootctl status --no-pager
+```
+
+Match each entry's `options init=<system-store-path>/init` to the recorded
+good and candidate paths. Inspect the entry files shown by `bootctl list`
+if needed. Copy the **actual IDs** into the variables below. Titles can vary.
+If either ID is ambiguous, stop before modifying EFI variables. At the local
+console, restore or confirm the persistent default before setting the one-shot:
+
+```bash
+read -r -p 'Verified known-good entry ID: ' good_id
+read -r -p 'Verified candidate entry ID: ' candidate_id
+test -n "$good_id" && test -n "$candidate_id" && test "$candidate_id" != "$good_id" || exit 1
+sudo bootctl set-default "$good_id"
+sudo bootctl list --no-pager
+```
+
+Stop unless the known-good entry is marked as the persistent default. Then run:
+
+```bash
+sudo bootctl set-oneshot "$candidate_id"
+sudo bootctl status --no-pager
+sudo bootctl list --no-pager
+```
+
+Confirm the persistent default is good and only the one-shot points to the
+candidate. If either is uncertain, clear the one-shot with
+`sudo bootctl set-oneshot ""` and stop. Reboot once under supervision. On the candidate,
+record the command output and confirm the physical display works:
+
+```bash
+readlink -e /run/booted-system
+uname -r
+lscpu -p=SOCKET,CORE | grep -v '^#' | sort -u | wc -l
+lsmod | grep -w nct6687
+findmnt /
+lspci -nnk
+vulkaninfo --summary
+```
+
+Confirm the booted path matches the recorded candidate. Record the number of
+distinct online physical cores; software unlock being off does not prove six
+cores are active. If eight are active, confirm the SMU firmware provides the
+matching patched metrics layout before relying on telemetry or applying
+sustained load. If its provenance is unknown, record that and defer load tests.
+
+Run a short Vulkan graphics smoke test on the BC-250 (for example, launch
+`vkcube` on the attached display and exit it after a brief run). Check the boot
+kernel log for resets or faults, then check KFD and ROCm enumeration:
+
+```bash
+journalctl -k -b --no-pager | grep -Ei 'amdgpu.*(reset|fault|timeout)|GPU reset|ring .*timeout' || true
+test -e /dev/kfd && echo '/dev/kfd present'
+rocminfo
+```
+
+Run a small compute workload already known to work on this BC-250 and record its
+command and output. Also verify the packaged external `evdi` module was built for
+this kernel: `modinfo -F vermagic evdi` must begin with the value from `uname -r`.
+Record the module path, confirm it loads and verify its intended function with
+the attached DisplayLink device. Record a missing device as pending.
+Do not test Sunshine or the virtual display in this isolated kernel check.
+
+## Prove rollback and record results
+
+Check `bootctl status` and `bootctl list` at the console. Confirm the one-shot
+was consumed and the known-good entry remains the persistent default. If the
+candidate hangs, use the local menu to select the recorded good ID. After a
+supervised restart, compare `readlink -e /run/booted-system` with the saved
+known-good store path and confirm its kernel, root mount, physical graphics, and Vulkan smoke test still
+work. Attach the evidence to [bc250-nixos issue #3](https://github.com/KongrooParadox/bc250-nixos/issues/3): candidate and rollback kernel releases, initrd store path and storage/firmware inspection, root mount, PCI binding, Vulkan result, kernel-log result, `/dev/kfd` and `rocminfo`, compute workload, `evdi` vermagic, and any faults. Do not accept the hardware stage until both candidate and rollback results are recorded.

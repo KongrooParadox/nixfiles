@@ -95,15 +95,18 @@
       facts = factsModule.facts;
       helpers = factsModule.helpers;
       mkHost =
-        name:
+        {
+          name,
+          extraModules ? [ ],
+        }:
         let
           baseModule = if facts.managedHosts.${name}.isLinux then ./modules/nixos else ./modules/nix-darwin;
-          builder =
-            if facts.managedHosts.${name}.isLinux then pkgs.lib.nixosSystem else nix-darwin.lib.darwinSystem;
           channel = "nixpkgs-${if facts.managedHosts.${name}.isUnstable then "unstable" else "stable"}${
             lib.optionalString facts.managedHosts.${name}.isSmall "-small"
           }";
           pkgs = inputs.${channel};
+          builder =
+            if facts.managedHosts.${name}.isLinux then pkgs.lib.nixosSystem else nix-darwin.lib.darwinSystem;
           site = helpers.siteOf name;
           domain = helpers.domainOf site;
           siteCfg = helpers.siteCfgOf site;
@@ -119,13 +122,13 @@
               domain
               gateway
               helpers
-              inputs
               nameservers
               sambaIp
               self
               site
               zone
               ;
+            inherit inputs;
             inherit (siteCfg) dns subnet workgroup;
             ipv4 = helpers.ipv4AddressOf site name;
             inherit (facts.managedHosts.${name})
@@ -140,9 +143,9 @@
             # recursion between the option and the conditional import.
             sdImageEnable = false;
           };
-          modules = [ baseModule ];
+          modules = [ baseModule ] ++ extraModules;
         };
-      buildAll = names: lib.genAttrs names (n: mkHost n);
+      buildAll = names: lib.genAttrs names (name: mkHost { inherit name; });
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -150,7 +153,12 @@
       forAllSystems = lib.genAttrs systems;
     in
     {
-      nixosConfigurations = buildAll facts.nixosHosts;
+      nixosConfigurations = buildAll facts.nixosHosts // {
+        mjolnir-kernel-test = mkHost {
+          name = "mjolnir";
+          extraModules = [ ./hosts/mjolnir/kernel-test.nix ];
+        };
+      };
       darwinConfigurations = buildAll facts.darwinHosts;
 
       checks = forAllSystems (

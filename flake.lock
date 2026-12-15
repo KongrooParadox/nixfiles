@@ -229,6 +229,25 @@
         "type": "github"
       }
     },
+    "bc250-kernel-test": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1797353768,
+        "narHash": "sha256-KkWYQwrRvOvzOcOqwOhAOGig2QpE+kzV/S63q65zXVg=",
+        "owner": "KongrooParadox",
+        "repo": "bc250-nixos",
+        "rev": "c0c6182c5c555ed6a96e7891e704740c1f52b21f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "KongrooParadox",
+        "repo": "bc250-nixos",
+        "rev": "c0c6182c5c555ed6a96e7891e704740c1f52b21f",
+        "type": "github"
+      }
+    },
     "big-files": {
       "flake": false,
       "locked": {
@@ -813,7 +832,7 @@
     "impermanence": {
       "inputs": {
         "home-manager": "home-manager_4",
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_5"
       },
       "locked": {
         "lastModified": 1797613556,
@@ -1373,6 +1392,22 @@
     },
     "nixpkgs_4": {
       "locked": {
+        "lastModified": 1796961681,
+        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
+        "type": "github"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
         "lastModified": 1768564909,
         "narHash": "sha256-Kell/SpJYVkHWMvnhqJz/8DqQg2b6PguxVWOuadbHCc=",
         "owner": "nixos",
@@ -1387,7 +1422,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_6": {
       "locked": {
         "lastModified": 1793110635,
         "narHash": "sha256-dhoW6VgFWlaodSY5jrBn+CF2FLmaUvDVgM7+C7T2+NM=",
@@ -1403,7 +1438,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_6": {
+    "nixpkgs_7": {
       "locked": {
         "lastModified": 1797493581,
         "narHash": "sha256-TqYGLvvevR9E1EF4SG3Juq2yTNZ3bhzbSDR5BchNoX4=",
@@ -1755,6 +1790,7 @@
         "agent-platform": "agent-platform",
         "apple-silicon": "apple-silicon",
         "bc-250": "bc-250",
+        "bc250-kernel-test": "bc250-kernel-test",
         "big-files": "big-files",
         "disko": "disko",
         "home-manager": "home-manager_3",
