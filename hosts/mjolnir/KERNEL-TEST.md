@@ -6,7 +6,9 @@ The `mjolnir-kernel-test` configuration pins that checkout to
 `c0c6182c5c555ed6a96e7891e704740c1f52b21f` and its kernel-build nixpkgs to
 `d80303f81960ce9fb2a936d5346dc2d84b847b6f`. The host system retains the
 normal host nixpkgs and legacy BC-250 module pins. The candidate uses the physical
-display and omits the two LLM specialisations.
+display and omits the two LLM specialisations. It does not import the optional
+port-testbench module or install its runtimes, so no port releases or caches are
+needed. The normal `mjolnir` target retains its ports.
 The test target is separate from `mjolnir`; it does not replace or activate the
 gaming configuration.
 
@@ -16,15 +18,17 @@ From this repository on an x86_64-linux Nix builder with flakes enabled, in Bash
 
 ```bash
 set -eu
-cfg=.#nixosConfigurations.mjolnir-kernel-test.config
+candidateFlake=.#nixosConfigurations.mjolnir-kernel-test
+cfg=$candidateFlake.config
+test "$(nix eval --json --no-update-lock-file "$candidateFlake.options" \
+  --apply 'opts: !(opts ? protonPorts)')" = true
 test "$(nix eval --raw "$cfg.boot.kernelPackages.kernel.drvPath")" = \
   /nix/store/c44cw1jkwc2xd4sczlm06icbd7qwj0k8-linux-bc250-7.3.8.drv
 nix eval --json "$cfg.boot.kernelModules"
 nix eval --json "$cfg.boot.kernelParams"
-nix eval --json .#nixosConfigurations.mjolnir.config.boot.kernelParams
-nix build --no-update-lock-file "$cfg.system.build.toplevel"
-nix eval --json .#nixosConfigurations.mjolnir-kernel-test.config.boot.extraModulePackages \
+nix eval --json --no-update-lock-file "$cfg.boot.extraModulePackages" \
   --apply 'builtins.map (module: module.pname or module.name)'
+nix build --no-update-lock-file "$cfg.system.build.toplevel"
 ```
 
 The extra-module list may include `evdi`, but must not include `bc250-amdgpu`
@@ -32,8 +36,8 @@ or `nct6687d`; the test configuration asserts this. The candidate kernel
 provides in-tree AMDGPU and nct6687. The test also disables the legacy GPU patch
 bundle, software core unlock, legacy GPU governor and SMU SRAM patch. The
 candidate leaves CMOS/UMA as found and explicitly loads in-tree nct6687
-without the legacy force option. Compare the kernel parameter lists and
-confirm storage and other required parameters remain present.
+without the legacy force option. Confirm storage and other required parameters
+remain present. Compare with `/proc/cmdline` on the known-good boot if needed.
 
 The build produces `./result`. Inspect the generated initrd and retain its
 store path with the test record. Mjolnir's root filesystem is XFS on NVMe; verify

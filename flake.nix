@@ -98,6 +98,7 @@
         {
           name,
           extraModules ? [ ],
+          includeMjolnirPorts ? true,
         }:
         let
           baseModule = if facts.managedHosts.${name}.isLinux then ./modules/nixos else ./modules/nix-darwin;
@@ -128,7 +129,7 @@
               site
               zone
               ;
-            inherit inputs;
+            inherit inputs includeMjolnirPorts;
             inherit (siteCfg) dns subnet workgroup;
             ipv4 = helpers.ipv4AddressOf site name;
             inherit (facts.managedHosts.${name})
@@ -156,6 +157,7 @@
       nixosConfigurations = buildAll facts.nixosHosts // {
         mjolnir-kernel-test = mkHost {
           name = "mjolnir";
+          includeMjolnirPorts = false;
           extraModules = [ ./hosts/mjolnir/kernel-test.nix ];
         };
       };
