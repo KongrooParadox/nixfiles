@@ -1,12 +1,12 @@
 {
   config,
   lib,
-  inputs,
+  includeMjolnirPorts,
   pkgs,
   ...
 }:
 {
-  imports = [ inputs.port-testbench.nixosModules.default ];
+  imports = lib.optional includeMjolnirPorts ./ports.nix;
 
   options.mjolnir.virtualDisplay.enable = lib.mkEnableOption "the gaming virtual connector" // {
     default = true;
@@ -14,36 +14,6 @@
 
   config = lib.mkIf (config.mjolnir.role == "gaming") {
     boot.kernelParams = lib.optional config.mjolnir.virtualDisplay.enable "amdgpu.virtual_display=0000:01:00.0,1";
-    protonPorts = {
-      dataDirectory = "/home/ops/Games/port-data";
-      larp.enable = true;
-      miniXS.enable = true;
-      miniXSVodka.enable = true;
-      vodka.enable = true;
-      ports = {
-        minixs = {
-          arguments = [
-            "play"
-            "{game}"
-            "--series-s"
-          ];
-        };
-        # Inherits MiniXS's arguments, working directory, and environment.
-        minixs-vodka = { };
-        # These are the packaged LARP defaults, shown explicitly so they
-        # can be changed here if needed.
-        larp = {
-          arguments = [
-            "run"
-            "{game}"
-            "--execute"
-            "--console"
-            "series-s"
-          ];
-          environment.WINEDLLOVERRIDES = "dxgi=n,b";
-        };
-      };
-    };
 
     jovian = {
       decky-loader.enable = false;
