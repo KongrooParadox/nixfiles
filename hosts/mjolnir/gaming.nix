@@ -1,18 +1,17 @@
 {
   config,
-  inputs,
   helpers,
-  site,
-  pkgs,
+  includeMjolnirPorts,
+  inputs,
   lib,
+  pkgs,
+  site,
   ...
 }:
 {
   disabledModules = [ "services/networking/moonshine.nix" ];
-  imports = [
-    inputs.port-testbench.nixosModules.default
-    inputs.moonshine.nixosModules.default
-  ];
+
+  imports = lib.optional includeMjolnirPorts ./ports.nix ++ [ inputs.moonshine.nixosModules.default ];
 
   options.mjolnir.virtualDisplay.enable = lib.mkEnableOption "the gaming virtual connector" // {
     default = true;
@@ -27,9 +26,8 @@
     };
 
     boot.kernelParams = lib.optional config.mjolnir.virtualDisplay.enable "amdgpu.virtual_display=0000:01:00.0,1";
-    protonPorts.dataDirectory = "/home/ops/Games/port-data";
 
-    environment.systemPackages = [
+    environment.systemPackages = lib.mkIf includeMjolnirPorts [
       (pkgs.writeShellApplication {
         name = "pengvin-benchmark";
         runtimeInputs = [
@@ -103,11 +101,6 @@
             ];
           }
           {
-            title = "PengVIn Benchmark";
-            boxart = "${inputs.big-files}/boxart/benchmark.png";
-            command = [ "/run/current-system/sw/bin/pengvin-benchmark" ];
-          }
-          {
             title = "Steam";
             boxart = "${inputs.big-files}/boxart/steam.png";
             steam_integration = true;
@@ -118,6 +111,13 @@
               "0"
               "steam://open/bigpicture"
             ];
+          }
+        ]
+        ++ lib.optional includeMjolnirPorts [
+          {
+            title = "PengVIn Benchmark";
+            boxart = "${inputs.big-files}/boxart/benchmark.png";
+            command = [ "/run/current-system/sw/bin/pengvin-benchmark" ];
           }
         ];
       };
