@@ -1482,11 +1482,11 @@
         "kelvaroq-source": "kelvaroq-source"
       },
       "locked": {
-        "lastModified": 1797469205,
-        "narHash": "sha256-qnXh35SCtpUrZHHkytxM6BxBrVqDLt4SCPPxTZdsU4s=",
+        "lastModified": 1797475660,
+        "narHash": "sha256-wqCdGkK59cYGSBNZnegTfiwC67rDiyfPMWiZ+ZG3TgE=",
         "owner": "KongrooParadox",
         "repo": "port-testbench",
-        "rev": "a94a7ac8b7118fdba3779714e4b7a711a2c23bd5",
+        "rev": "682a14ed5f3d586fadbce15c1d27ba0cc0acde86",
         "type": "github"
       },
       "original": {
