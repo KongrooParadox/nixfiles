@@ -152,7 +152,17 @@ in
     };
 
     programs.zsh.enable = true;
-    # Allow unfree packages
-    nixpkgs.config.allowUnfree = true;
+    # Unfree packages whitelist
+    nixpkgs.config.allowUnfreePredicate =
+      pkg:
+      builtins.elem (lib.getName pkg) [
+        "displaylink"
+        "steam-asahi-x86"
+        "steam-jupiter-unwrapped"
+        "steam"
+        "steamdeck-hw-theme"
+      ];
+    # gtk2 is marked broken in current unstable; allow it until dependents migrate.
+    nixpkgs.config.problems.handlers."gtk+".broken = "warn";
   };
 }
