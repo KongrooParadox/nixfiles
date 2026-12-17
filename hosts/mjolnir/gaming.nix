@@ -12,34 +12,6 @@
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
     protonPorts = {
       dataDirectory = "/home/ops/Games/port-data";
-      kelvaroq.enable = true;
-      larp.enable = true;
-      miniXS.enable = true;
-      miniXSVodka.enable = true;
-      vodka.enable = true;
-      ports = {
-        minixs = {
-          arguments = [
-            "play"
-            "{game}"
-            "--series-s"
-          ];
-        };
-        # Inherits MiniXS's arguments, working directory, and environment.
-        minixs-vodka = { };
-        # These are the packaged LARP defaults, shown explicitly so they
-        # can be changed here if needed.
-        larp = {
-          arguments = [
-            "run"
-            "{game}"
-            "--execute"
-            "--console"
-            "series-s"
-          ];
-          environment.WINEDLLOVERRIDES = "dxgi=n,b";
-        };
-      };
     };
 
     jovian = {

@@ -3,13 +3,15 @@
 
   inputs = {
     # apple-silicon.url = "github:nix-community/nixos-apple-silicon";
-    apple-silicon.url = "github:KongrooParadox/nixos-apple-silicon/fairydust";
+    apple-silicon = {
+      url = "github:KongrooParadox/nixos-apple-silicon/fairydust";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
     home-manager-unstable = {
@@ -29,8 +31,8 @@
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
     nixos-avf.url = "github:KongrooParadox/nixos-avf/nixos-unstable-support";
-    nixpkgs-stable-small.url = "github:NixOS/nixpkgs/nixos-26.05-small";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-stable-small.url = "github:NixOS/nixpkgs/nixos-26.11-small";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable-small.url = "github:NixOS/nixpkgs/nixos-unstable-small";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     # Neovim wrapped with its plugins, LSPs, TeX Live and zathura (modules/home/editor.nix)
@@ -54,7 +56,7 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     stylix = {
-      url = "github:danth/stylix/release-26.05";
+      url = "github:danth/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
     stylix-unstable = {
@@ -67,7 +69,6 @@
     };
     agent-platform = {
       url = "github:KongrooParadox/agent-platform/develop";
-      # url = "path:/home/robot/src/agent-platform";
     };
     bc-250 = {
       # url = "github:TesseractCat/bc250-nixos";
