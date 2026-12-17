@@ -12,7 +12,6 @@
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
     protonPorts = {
       dataDirectory = "/home/ops/Games/port-data";
-      kelvaroq.enable = true;
       larp.enable = true;
       miniXS.enable = true;
       miniXSVodka.enable = true;

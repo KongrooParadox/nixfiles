@@ -3,7 +3,10 @@
 
   inputs = {
     # apple-silicon.url = "github:nix-community/nixos-apple-silicon";
-    apple-silicon.url = "github:KongrooParadox/nixos-apple-silicon/fairydust";
+    apple-silicon = {
+      # url = "github:KongrooParadox/nixos-apple-silicon/fairydust";
+      url = "path:/home/robot/src/nixos-apple-silicon";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs-stable";
@@ -33,6 +36,7 @@
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable-small.url = "github:NixOS/nixpkgs/nixos-unstable-small";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-zfs.url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
     # Neovim wrapped with its plugins, LSPs, TeX Live and zathura (modules/home/editor.nix)
     nvim-wrapper = {
       url = "github:KongrooParadox/nvim-wrapper";
@@ -67,7 +71,6 @@
     };
     agent-platform = {
       url = "github:KongrooParadox/agent-platform/develop";
-      # url = "path:/home/robot/src/agent-platform";
     };
     bc-250 = {
       # url = "github:TesseractCat/bc250-nixos";

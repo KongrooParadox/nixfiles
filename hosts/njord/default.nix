@@ -2,11 +2,17 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }:
 let
   localModel = "gemma-4-E4B-it-qat-GGUF";
   contextSize = 24576;
+  zfsPkgs = inputs.nixpkgs-zfs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  zfsKernelModule = zfsPkgs.callPackage (inputs.nixpkgs-zfs.outPath + "/pkgs/os-specific/linux/zfs/unstable.nix") {
+    configFile = "kernel";
+    kernel = config.boot.kernelPackages.kernel;
+  };
 in
 {
   imports = [
@@ -16,6 +22,12 @@ in
   ];
 
   config = {
+    # Nixpkgs 2.4.4 stops at Linux 7.2; this Asahi kernel is 7.3.4.
+    boot.zfs = {
+      package = zfsPkgs.zfs_unstable;
+      modulePackage = zfsKernelModule;
+    };
+
     home-manager.users.robot.kp = {
       claude.enable = true;
       emacs.enable = false;
