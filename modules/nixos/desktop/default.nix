@@ -95,7 +95,6 @@ in
             espeak-ng = espeak-ng.override { mbrolaSupport = false; };
           })
           nodejs_22
-          parsec-bin
           pavucontrol
           pkg-config
           proton-vpn
