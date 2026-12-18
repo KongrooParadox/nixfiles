@@ -69,6 +69,7 @@
     };
     agent-platform = {
       url = "github:KongrooParadox/agent-platform/develop";
+      inputs.opencode.url = "github:anomalyco/opencode/v2.6.0";
     };
     bc-250 = {
       url = "github:KongrooParadox/bc250-nixos/test-pengvin";
