@@ -27,12 +27,14 @@ test "$(nix eval --raw "$cfg.boot.kernelPackages.kernel.drvPath")" = \
 nix eval --json "$cfg.boot.kernelModules"
 nix eval --json "$cfg.boot.kernelParams"
 nix eval --json --no-update-lock-file "$cfg.boot.extraModulePackages" \
-  --apply 'builtins.map (module: module.pname or module.name)'
+  --apply 'modules: let names = builtins.map (module: module.pname or module.name) modules; in assert builtins.elem "zfs" names; names'
 nix build --no-update-lock-file "$cfg.system.build.toplevel"
 ```
 
-The extra-module list may include `evdi`, but must not include `bc250-amdgpu`
-or `nct6687d`; the test configuration asserts this. The candidate kernel
+The extra-module list must include OpenZFS for the candidate kernel and must not
+include `bc250-amdgpu` or `nct6687d`. The candidate packages the module and tools
+without enabling ZFS in the initrd, importing pools at boot, or changing XFS root.
+The candidate kernel
 provides in-tree AMDGPU and nct6687. The test also disables the legacy GPU patch
 bundle, software core unlock, legacy GPU governor and SMU SRAM patch. The
 candidate leaves CMOS/UMA as found and explicitly loads in-tree nct6687
@@ -144,11 +146,50 @@ rocminfo
 ```
 
 Run a small compute workload already known to work on this BC-250 and record its
-command and output. Also verify the packaged external `evdi` module was built for
-this kernel: `modinfo -F vermagic evdi` must begin with the value from `uname -r`.
-Record the module path, confirm it loads and verify its intended function with
-the attached DisplayLink device. Record a missing device as pending.
-Do not test Sunshine or the virtual display in this isolated kernel check.
+command and output. Keep Sunshine and the virtual display out of this test.
+
+### OpenZFS external-module smoke test
+
+After verifying the candidate is running, confirm that the module matches the
+running kernel and loads. Record the output:
+
+```bash
+set -eu
+kernel=$(uname -r)
+vermagic=$(modinfo -F vermagic zfs)
+test "${vermagic%% *}" = "$kernel"
+printf '%s\n' "$vermagic"
+sudo modprobe zfs
+zfs version
+```
+
+For a data-path check, use a new file-backed pool, never a disk or an existing
+pool. Run this on the test boot with at least 1 GiB free in `/var/tmp`. It
+writes and reads a small file across a scoped export/import, then exports
+the pool before removal. If a command fails, stop and leave the scratch file
+in place until the pool is exported.
+
+```bash
+set -eu
+scratch=$(mktemp -d /var/tmp/bc250-zfs.XXXXXXXX)
+pool="bc250test_${scratch##*.}"
+vdev="$scratch/vdev"
+mnt="$scratch/mnt"
+fallocate -l 512M "$vdev"
+sudo zpool create -o cachefile=none -O mountpoint="$mnt" "$pool" "$vdev"
+printf '%s\n' bc250-zfs-smoke | sudo tee "$mnt/probe" >/dev/null
+sudo zpool export "$pool"
+sudo zpool import -o cachefile=none -d "$scratch" "$pool"
+test "$(sudo cat "$mnt/probe")" = bc250-zfs-smoke
+sudo zpool status "$pool"
+test "$(sudo zpool list -H -o health "$pool")" = ONLINE
+sudo zpool export "$pool"
+rm -- "$vdev"
+if test -d "$mnt"; then rmdir -- "$mnt"; fi
+rmdir -- "$scratch"
+```
+
+This checks module loading and data I/O, not booting from ZFS or migration.
 
 ## Prove rollback and record results
 
@@ -157,4 +198,4 @@ was consumed and the known-good entry remains the persistent default. If the
 candidate hangs, use the local menu to select the recorded good ID. After a
 supervised restart, compare `readlink -e /run/booted-system` with the saved
 known-good store path and confirm its kernel, root mount, physical graphics, and Vulkan smoke test still
-work. Attach the evidence to [bc250-nixos issue #3](https://github.com/KongrooParadox/bc250-nixos/issues/3): candidate and rollback kernel releases, initrd store path and storage/firmware inspection, root mount, PCI binding, Vulkan result, kernel-log result, `/dev/kfd` and `rocminfo`, compute workload, `evdi` vermagic, and any faults. Do not accept the hardware stage until both candidate and rollback results are recorded.
+work. Attach the evidence to [bc250-nixos issue #3](https://github.com/KongrooParadox/bc250-nixos/issues/3): candidate and rollback kernel releases, initrd store path and storage/firmware inspection, root mount, PCI binding, Vulkan result, kernel-log result, `/dev/kfd` and `rocminfo`, compute workload, OpenZFS vermagic and version, scratch-pool result, and any faults. Do not accept the hardware stage until both candidate and rollback results are recorded.

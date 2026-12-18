@@ -6,6 +6,8 @@
   ...
 }:
 let
+  # Use the same module variant that NixOS pairs with this OpenZFS userspace.
+  zfsModule = config.boot.kernelPackages.${pkgs.zfs.kernelModuleAttribute};
   pinnedKernel = inputs.bc250-kernel-test.packages.x86_64-linux.bc250-kernel;
   kernelForNixos = pinnedKernel // {
     # Keep the CI kernel when NixOS extends kernelPackages; assertions below guard the ignored overrides.
@@ -19,10 +21,13 @@ in
     boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor kernelForNixos);
     mjolnir.virtualDisplay.enable = false;
     boot.kernelModules = [ "nct6687" ];
+    # Package the module without enabling ZFS mounts, imports, or root support.
+    boot.extraModulePackages = [ zfsModule ];
     # The LLM children inherit the parent and would build unrelated test systems.
     specialisation = lib.mkForce { };
 
     environment.systemPackages = [
+      pkgs.zfs
       pkgs.pciutils
       pkgs.rocmPackages.rocminfo
       pkgs.vulkan-tools
@@ -39,6 +44,12 @@ in
     hardware.bc250-amdgpu.enable = lib.mkForce false;
 
     assertions = [
+      {
+        assertion = lib.any (
+          module: module.drvPath == zfsModule.drvPath
+        ) config.boot.extraModulePackages;
+        message = "Mjolnir kernel test must include OpenZFS built for the candidate kernel.";
+      }
       {
         assertion =
           config.boot.kernelPackages.kernel.drvPath == pinnedKernel.drvPath
