@@ -46,7 +46,6 @@
       url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    # proxmox-nixos.url = "github:SaumonNet/proxmox-nixos";
     proxmox-nixos.url = "github:KongrooParadox/proxmox-nixos/fix/pve-qemu-hash";
     sops-nix.url = "github:Mic92/sops-nix";
     steam-asahi = {
@@ -70,7 +69,6 @@
       # url = "path:/home/robot/src/agent-platform";
     };
     bc-250 = {
-      # url = "github:TesseractCat/bc250-nixos";
       url = "github:KongrooParadox/bc250-nixos/develop";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
