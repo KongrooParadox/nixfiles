@@ -10,7 +10,9 @@ display and omits the two LLM specialisations. It does not import the optional
 port-testbench module or install its runtimes, so no port releases or caches are
 needed. The normal `mjolnir` target retains its ports.
 The test target is separate from `mjolnir`; it does not replace or activate the
-gaming configuration.
+gaming configuration. It boots to `multi-user.target` by default. Steam
+does not auto-start and Sunshine is disabled on the test target. No boot-menu
+kernel argument is needed for the first non-graphical boot.
 
 ## Build and inspect, without activating
 
@@ -24,6 +26,9 @@ test "$(nix eval --json --no-update-lock-file "$candidateFlake.options" \
   --apply 'opts: !(opts ? protonPorts)')" = true
 test "$(nix eval --raw "$cfg.boot.kernelPackages.kernel.drvPath")" = \
   /nix/store/c44cw1jkwc2xd4sczlm06icbd7qwj0k8-linux-bc250-7.3.8.drv
+test "$(nix eval --raw --no-update-lock-file "$cfg.systemd.defaultUnit")" = multi-user.target
+test "$(nix eval --json --no-update-lock-file "$cfg.jovian.steam.autoStart")" = false
+test "$(nix eval --json --no-update-lock-file "$cfg.services.sunshine.enable")" = false
 nix eval --json "$cfg.boot.kernelModules"
 nix eval --json "$cfg.boot.kernelParams"
 nix eval --json --no-update-lock-file "$cfg.boot.extraModulePackages" \
@@ -117,16 +122,18 @@ sudo bootctl list --no-pager
 Confirm the persistent default is good and only the one-shot points to the
 candidate. If either is uncertain, clear the one-shot with
 `sudo bootctl set-oneshot ""` and stop. Reboot once under supervision. On the candidate,
-record the command output and confirm the physical display works:
+record the boot identity immediately and confirm the physical console works:
 
 ```bash
 readlink -e /run/booted-system
 uname -r
+cat /proc/sys/kernel/random/boot_id
+systemctl get-default
+systemctl is-active sshd
 lscpu -p=SOCKET,CORE | grep -v '^#' | sort -u | wc -l
 lsmod | grep -w nct6687
 findmnt /
 lspci -nnk
-vulkaninfo --summary
 ```
 
 Confirm the booted path matches the recorded candidate. Record the number of
@@ -135,9 +142,16 @@ cores are active. If eight are active, confirm the SMU firmware provides the
 matching patched metrics layout before relying on telemetry or applying
 sustained load. If its provenance is unknown, record that and defer load tests.
 
-Run a short Vulkan graphics smoke test on the BC-250 (for example, launch
-`vkcube` on the attached display and exit it after a brief run). Check the boot
-kernel log for resets or faults, then check KFD and ROCm enumeration:
+Before starting a graphical session, leave the candidate up for at least 10
+minutes. Check both the local TTY and a LAN SSH session, using the direct LAN IP,
+throughout that window. If either fails, save the boot ID and check the kernel
+and NetworkManager journals before adding graphical load. If the host locks up,
+roll back at the console.
+
+Only after that baseline passes, start a local graphical session manually (for
+example, start Hyprland as the normal user from the physical TTY using
+`start-hyprland`). Run `vulkaninfo --summary` and a brief `vkcube` on the BC-250.
+Check the boot kernel log for resets or faults, then check KFD and ROCm enumeration:
 
 ```bash
 journalctl -k -b --no-pager | grep -Ei 'amdgpu.*(reset|fault|timeout)|GPU reset|ring .*timeout' || true

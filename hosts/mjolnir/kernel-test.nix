@@ -20,6 +20,14 @@ in
   config = {
     boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor kernelForNixos);
     mjolnir.virtualDisplay.enable = false;
+    # Keep SSH and the local TTY up without starting the gaming session.
+    systemd.defaultUnit = lib.mkForce "multi-user.target";
+    jovian.steam = {
+      autoStart = lib.mkForce false;
+      # Without SDDM, Jovian has no session list to validate the gaming value.
+      desktopSession = lib.mkForce null;
+    };
+    kp.gaming.sunshine.enable = lib.mkForce false;
     boot.kernelModules = [ "nct6687" ];
     # Package the module without enabling ZFS mounts, imports, or root support.
     boot.extraModulePackages = [ zfsModule ];
@@ -42,8 +50,16 @@ in
       vramSplit = lib.mkForce null;
     };
     hardware.bc250-amdgpu.enable = lib.mkForce false;
+    hardware.bc250-mesa.enable = lib.mkForce false;
 
     assertions = [
+      {
+        assertion =
+          config.systemd.defaultUnit == "multi-user.target"
+          && !config.jovian.steam.autoStart
+          && !config.services.sunshine.enable;
+        message = "Mjolnir kernel test must boot to a TTY without Steam autostart or Sunshine.";
+      }
       {
         assertion = lib.any (
           module: module.drvPath == zfsModule.drvPath
@@ -66,6 +82,7 @@ in
           && !config.hardware.bc250.features.smuPatch.enable
           && config.hardware.bc250.features.vramSplit == null
           && !config.hardware.bc250-amdgpu.enable
+          && !config.hardware.bc250-mesa.enable
           && !(lib.any (
             module: builtins.elem (module.pname or "") [ "bc250-amdgpu" "nct6687d" ]
           ) config.boot.extraModulePackages);
