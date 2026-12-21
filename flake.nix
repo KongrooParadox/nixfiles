@@ -69,14 +69,14 @@
       # url = "path:/home/robot/src/agent-platform";
     };
     bc-250 = {
-      url = "github:KongrooParadox/bc250-nixos/develop";
+      url = "github:KongrooParadox/bc250-nixos/test-pengvin";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     jovian = {
       url = "github:Jovian-Experiments/Jovian-NixOS";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    port-testbench.url = "github:KongrooParadox/port-testbench/develop";
+    port-testbench.url = "github:KongrooParadox/port-testbench/automation/update-port-pins";
   };
 
   outputs =

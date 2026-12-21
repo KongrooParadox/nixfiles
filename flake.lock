@@ -207,16 +207,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797208433,
-        "narHash": "sha256-GFBTFD8Ggd+dmsBwderAwK4/s716ldB8s1fTz8xuMmk=",
+        "lastModified": 1797972378,
+        "narHash": "sha256-/OcejJgFvwxOVyhPGsysUfL1FPqQU5VzQDaZU8UnycM=",
         "owner": "KongrooParadox",
         "repo": "bc250-nixos",
-        "rev": "37c314bfb8a258c03b5697e0c8f43fc8576d40d8",
+        "rev": "41eebe4e38c9aea66ddac206f5d0ced49cbcc9b6",
         "type": "github"
       },
       "original": {
         "owner": "KongrooParadox",
-        "ref": "develop",
+        "ref": "test-pengvin",
         "repo": "bc250-nixos",
         "type": "github"
       }
@@ -791,24 +791,6 @@
         "url": "ssh://git@gitlab.com/mirai-gadget-laboratory/k8s-nix/k8s-nix-infra.git"
       }
     },
-    "kelvaroq-source": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797436548,
-        "narHash": "sha256-45L+g2dkFx4PJQP8KQ4T4427YKYoIumvqYRLdOqgE6c=",
-        "ref": "main",
-        "rev": "233b89f471d19053ba3a5dbb10b76ae06cf6e372",
-        "revCount": 3,
-        "type": "git",
-        "url": "ssh://git@github.com/fablinoo/kelvaroq.git"
-      },
-      "original": {
-        "ref": "main",
-        "rev": "233b89f471d19053ba3a5dbb10b76ae06cf6e372",
-        "type": "git",
-        "url": "ssh://git@github.com/fablinoo/kelvaroq.git"
-      }
-    },
     "latex-docs": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -1163,6 +1145,22 @@
         "type": "indirect"
       }
     },
+    "nixpkgs_10": {
+      "locked": {
+        "lastModified": 1790769526,
+        "narHash": "sha256-5AIVFLRcx8YAwbFTVPTs7YhwJH7JyHfAQsvXmpovcXI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c9fe7d12cd78d1adcd12dd15e24432dde5b155a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1791456040,
@@ -1274,16 +1272,16 @@
     },
     "nixpkgs_9": {
       "locked": {
-        "lastModified": 1790769526,
-        "narHash": "sha256-5AIVFLRcx8YAwbFTVPTs7YhwJH7JyHfAQsvXmpovcXI=",
+        "lastModified": 1797538450,
+        "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c9fe7d12cd78d1adcd12dd15e24432dde5b155a0",
+        "rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixpkgs-unstable",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -1482,19 +1480,20 @@
     },
     "port-testbench": {
       "inputs": {
-        "kelvaroq-source": "kelvaroq-source"
+        "nixpkgs": "nixpkgs_9",
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797475660,
-        "narHash": "sha256-wqCdGkK59cYGSBNZnegTfiwC67rDiyfPMWiZ+ZG3TgE=",
+        "lastModified": 1798071180,
+        "narHash": "sha256-oz9uDSpXprmaqZpwyNOi+TRDZHHl7nZAdRng/53R6Eo=",
         "owner": "KongrooParadox",
         "repo": "port-testbench",
-        "rev": "682a14ed5f3d586fadbce15c1d27ba0cc0acde86",
+        "rev": "c359c45100d7fedea19811829945b35744f84cb1",
         "type": "github"
       },
       "original": {
         "owner": "KongrooParadox",
-        "ref": "develop",
+        "ref": "automation/update-port-pins",
         "repo": "port-testbench",
         "type": "github"
       }
@@ -1608,6 +1607,27 @@
         "stylix-unstable": "stylix-unstable"
       }
     },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "port-testbench",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797580610,
+        "narHash": "sha256-yTvztENzFoHl44aZNdsOdNxVQ5RQfOhcO7C7+hGAviA=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "7fa794cf6ea35b7d64455be9972fdd967d5748d5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
     "secrets": {
       "flake": false,
       "locked": {
@@ -1626,7 +1646,7 @@
     },
     "sops-nix": {
       "inputs": {
-        "nixpkgs": "nixpkgs_9"
+        "nixpkgs": "nixpkgs_10"
       },
       "locked": {
         "lastModified": 1791639265,
