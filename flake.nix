@@ -75,6 +75,11 @@
       url = "github:KongrooParadox/bc250-nixos/test-pengvin";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    # Match PR #19's CI derivation, independently of the host nixpkgs.
+    bc250-kernel-test = {
+      url = "github:KongrooParadox/bc250-nixos/c0c6182c5c555ed6a96e7891e704740c1f52b21f";
+      inputs.nixpkgs.url = "github:NixOS/nixpkgs/d80303f81960ce9fb2a936d5346dc2d84b847b6f";
+    };
     jovian = {
       url = "github:Jovian-Experiments/Jovian-NixOS";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
