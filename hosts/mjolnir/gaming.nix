@@ -16,5 +16,9 @@
 
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
     protonPorts.dataDirectory = "/home/ops/Games/port-data";
+    services.sunshine.settings = {
+      sw_preset = "ultrafast";
+      min_threads = 2;
+    };
   };
 }
