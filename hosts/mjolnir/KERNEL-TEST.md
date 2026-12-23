@@ -496,43 +496,73 @@ GPU computation fails, #3 has not passed its KFD acceptance gate.
 
 ## Rollback (always required)
 
-Perform this whether a test succeeds, fails or is blocked. From the physical
-TTY/terminal on the candidate:
+Perform this whether a test succeeds, fails or is blocked. First check which
+system is actually running, even if the candidate disappeared before the
+baseline checks could finish. Run from Mjolnir's physical TTY/terminal:
 
 ```bash
 bash <<'BASH'
-set -euo pipefail
+set -Eeuo pipefail
 d="$HOME/bc250-pr19"
 logs="$d/$(cat /proc/sys/kernel/random/boot_id)"
 mkdir -p "$logs"
-sudo journalctl -k -b --no-pager > "$logs/kernel-final.log"
-sudo journalctl -b -u NetworkManager -u sshd --no-pager > "$logs/services-final.log"
+trap 'echo "BLOCKED automatic rollback: follow the boot-menu fallback below." >&2' ERR
+sudo -v
+primary=$(readlink -e /nix/var/nix/profiles/system)
+booted=$(readlink -e /run/booted-system)
+test -n "$primary"
+test -n "$booted"
+# If pre-reboot records are missing, do not change any boot selection.
+# The boot-menu fallback below checks the actual known-good entry.
+test -s "$d/good-system"
+test "$primary" = "$(cat "$d/good-system")"
+test -s "$d/good-entry"
+# Log collection is best effort; a logging error must not prevent rollback.
+timeout 20s sudo journalctl -k -b --no-pager > "$logs/kernel-final.log" ||
+    echo "WARN: kernel journal collection failed"
+timeout 20s sudo journalctl -b -u NetworkManager -u sshd --no-pager > "$logs/services-final.log" ||
+    echo "WARN: service journal collection failed"
 # Export ONLY the disposable pool if the smoke test left it imported.
 if test -s "$logs/zfs-pool"; then
     pool=$(cat "$logs/zfs-pool")
     [[ "$pool" =~ ^bc250test_[A-Za-z0-9]+$ ]]
     if sudo zpool list -H -o name "$pool" >/dev/null 2>&1; then
-        sudo zpool export "$pool"
+        if ! timeout 30s sudo zpool export "$pool"; then
+            echo "FAIL: disposable pool export failed; preserve scratch file, do not force export."
+            printf '%s\n' "$pool" > "$logs/zfs-export-failed"
+        fi
     fi
 fi
-test "$(readlink -e /nix/var/nix/profiles/system)" = "$(cat "$d/good-system")"
-test -s "$d/good-entry"
+# A failed scratch-pool export is not a reason to keep running a bad kernel.
+# Verify the saved entry still points to the good closure BEFORE changing EFI.
+entry=$(cat "$d/good-entry")
+boot_json="$logs/rollback-entries.json"
+run_jq() {
+    if command -v jq >/dev/null; then
+        jq "$@"
+    else
+        nix shell github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#jq -c jq "$@"
+    fi
+}
+sudo bootctl list --json=short > "$boot_json"
+run_jq -e --arg id "$entry" --arg init "$primary/init" \
+    '[.[] | select(.id == $id and ((.options // "") | split(" ") | index("init=" + $init) != null))] | length == 1' \
+    "$boot_json" >/dev/null
 sudo bootctl set-oneshot ""
-sudo bootctl set-default "$(cat "$d/good-entry")"
+sudo bootctl set-default "$entry"
 sudo bootctl list --no-pager
 sudo bootctl status --no-pager
-sudo bootctl list --json=short > "$logs/rollback-entries.json"
-filter='[.[] | select(.isDefault == true and ((.options // "") | split(" ") | index("init=" + $init) != null)) | .id] | if length == 1 then .[0] else error("no unique known-good default") end'
-if command -v jq >/dev/null; then
-    default=$(jq -er --arg init "$(cat "$d/good-system")/init" "$filter" "$logs/rollback-entries.json")
-else
-    default=$(nix shell github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#jq \
-      -c jq -er --arg init "$(cat "$d/good-system")/init" "$filter" "$logs/rollback-entries.json")
-fi
-test "$default" = "$(cat "$d/good-entry")"
+sudo bootctl list --json=short > "$boot_json"
+run_jq -e --arg id "$entry" --arg init "$primary/init" \
+    '[.[] | select(.isDefault == true and .id == $id and ((.options // "") | split(" ") | index("init=" + $init) != null))] | length == 1' \
+    "$boot_json" >/dev/null
 sudo test ! -e /sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
-echo "PASS known-good rollback entry; run sudo systemctl reboot."
 sync
+if [ "$booted" = "$primary" ] && [ "$(readlink -e /run/current-system)" = "$primary" ]; then
+    echo "PASS already booted known-good; skip reboot and perform post-rollback validation."
+else
+    echo "PASS known-good rollback entry; run sudo systemctl reboot."
+fi
 BASH
 ```
 
@@ -542,10 +572,51 @@ Only after the preceding block prints `PASS known-good rollback entry`, run:
 sudo systemctl reboot
 ```
 
-If the candidate is completely hung, use the physical power/reset button as
-a last resort and select the saved known-good entry in the systemd-boot menu.
-Never choose the candidate for a second attempt. If a hard reset is required,
-mark candidate validation failed.
+If the block prints `PASS already booted known-good`, do **not** reboot again.
+The candidate failed to remain booted; proceed to post-rollback validation.
+
+### Boot-menu fallback (including a responsive shell)
+
+Use this if the rollback block exits without either PASS message, not just
+when the machine hangs. Never retry the candidate.
+
+1. If the shell responds, display these records before rebooting:
+
+```bash
+cat "$HOME/bc250-pr19/good-system" "$HOME/bc250-pr19/good-entry" 2>/dev/null
+readlink -e /run/booted-system
+readlink -e /run/current-system
+readlink -e /nix/var/nix/profiles/system
+sudo bootctl list --no-pager
+sudo bootctl status --no-pager
+```
+
+2. Identify the known-good entry by the saved entry ID and the matching
+   `init=<known-good-store-path>/init` (the primary profile verified before
+   staging). If the saved records are absent, use the primary profile path
+   only if the operator can verify it is the previously working generation
+   and match exactly one entry. Do not guess an ID or change the default
+   if that verification fails. Ask the owner to identify the known-good
+   entry before rebooting. If the booted/current/primary system paths already
+   match the independently verified known-good default and no one-shot is
+   pending, skip the reboot and validate that system instead.
+3. If still on the candidate and the known-good entry is identified, use
+   `sudo systemctl reboot` from the responsive console. Hold Space during
+   startup to show the systemd-boot menu and select that verified entry.
+   A failed disposable-pool export means ZFS FAIL; keep its scratch file
+   and never delete or use force-export commands as part of recovery.
+4. If the shell is completely hung or the graceful reboot does not finish,
+   use the physical power/reset button as a last resort, then select the
+   verified known-good entry from the menu. If the entry cannot be
+   identified, stop and contact the owner. A hard reset means candidate
+   validation FAIL.
+
+After menu recovery, the default and next-boot selections still need to be
+checked. Run the rollback block again once on the known-good system if its
+saved records are present; it should now print `PASS already booted known-good`.
+If the records were lost, keep the verified entry selected in the boot menu
+and have the owner restore the known-good default before another test.
+Do not mark rollback PASS without validating the persistent default.
 
 After the good system boots, open a terminal on Mjolnir as `ops`:
 
