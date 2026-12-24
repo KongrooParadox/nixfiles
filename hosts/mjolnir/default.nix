@@ -4,11 +4,11 @@
 }:
 {
   imports = [
+    ../../modules/nixos/gaming/box.nix
     ./base.nix
     ./gaming.nix
     ./llm.nix
     ./hyprland.nix
-    ./steam-streaming.nix
   ];
 
   options.mjolnir.role = lib.mkOption {

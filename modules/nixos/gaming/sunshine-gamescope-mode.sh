@@ -65,7 +65,7 @@ case "${1:-}" in
     mode_tmp="$(mktemp "$mode_dir/modes.XXXXXX")"
     state_tmp="$(mktemp "$mode_dir/state.XXXXXX")"
 
-    printf 'BCV BC250 VKMS:%sx%s@60 0\n' "$width" "$height" > "$mode_tmp"
+    printf '%s:%sx%s@60 0\n' "${output:?Gamescope output not configured}" "$width" "$height" > "$mode_tmp"
     printf '%s %s\n' "$width" "$height" > "$state_tmp"
     chmod 0600 "$mode_tmp" "$state_tmp"
     mv -f -- "$mode_tmp" "$mode_file"

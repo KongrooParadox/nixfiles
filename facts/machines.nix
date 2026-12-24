@@ -91,6 +91,9 @@ builtins.mapAttrs (_: machineCfg: defaults // machineCfg) {
     dhcpReservation = true;
     wiredInterface = "end0";
     ipv4 = "192.168.2.22";
+    gamingControlKeys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILzD0CIGpMJ7frTsabQdKxQiHn9EB3g9v+SasbQVDQXY home-assistant-steam-control"
+    ];
     stateVersion = "25.11";
   };
   yggdrasil = {

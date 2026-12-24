@@ -8,7 +8,6 @@
 {
   imports = [
     inputs.bc-250.nixosModules.bc250
-    inputs.jovian.nixosModules.default
   ];
 
   options.mjolnir.captureEnp4s0.enable = lib.mkEnableOption "Capture periodic diagnostics for enp4s0";

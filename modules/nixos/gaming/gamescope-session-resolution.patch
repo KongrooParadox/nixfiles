@@ -40,12 +40,3 @@ diff --git a/gamescope-session b/gamescope-session
 @@ -262 +293 @@
 -	-w 1280 -h 800 \
 +	-w "${GAMESCOPE_SESSION_WIDTH}" -h "${GAMESCOPE_SESSION_HEIGHT}" \
-diff --git a/start-gamescope-session b/start-gamescope-session
---- a/start-gamescope-session
-+++ b/start-gamescope-session
-@@ -1,0 +2,2 @@
-+# Stop Sunshine's KMS capture before Gamescope takes over the DRM output.
-+systemctl --user stop sunshine.service
-@@ -22,1 +24,1 @@
--systemctl --user unset-environment DISPLAY XAUTHORITY
-+systemctl --user unset-environment DISPLAY XAUTHORITY WAYLAND_DISPLAY

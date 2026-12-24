@@ -46,8 +46,6 @@ let
 in
 {
   config = lib.mkIf (config.mjolnir.role == "gaming") {
-    programs.hyprland.enable = true;
-
     environment.systemPackages = with pkgs; [
       rofi
       kitty

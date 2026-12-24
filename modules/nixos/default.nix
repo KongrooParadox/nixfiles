@@ -15,7 +15,7 @@
     ./dhcp-server
     ./dns-server.nix
     ./gaming
-    ./home-assistant.nix
+    ./home-assistant
     ./immich.nix
     ./impermanence.nix
     ./kids.nix

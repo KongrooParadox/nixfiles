@@ -1,0 +1,6 @@
+diff --git a/start-gamescope-session b/start-gamescope-session
+--- a/start-gamescope-session
++++ b/start-gamescope-session
+@@ -22 +22 @@
+-systemctl --user unset-environment DISPLAY XAUTHORITY
++systemctl --user unset-environment DISPLAY XAUTHORITY WAYLAND_DISPLAY

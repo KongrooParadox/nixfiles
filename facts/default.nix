@@ -36,6 +36,7 @@ let
   );
   helpers = {
     aliasesOf = site: name: hosts.${site}.${name}.aliases or [ ];
+    gamingControlKeysOf = site: name: hosts.${site}.${name}.gamingControlKeys or [ ];
     dnsEntriesOf =
       site:
       lib.concatLists (

@@ -8,6 +8,8 @@ let
   cfg = config.kp.home-assistant;
 in
 {
+  imports = [ ./gaming.nix ];
+
   options.kp.home-assistant = {
     enable = lib.mkOption {
       type = lib.types.bool;
