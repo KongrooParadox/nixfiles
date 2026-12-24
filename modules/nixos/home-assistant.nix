@@ -65,6 +65,7 @@ in
         ];
         config = {
           default_config = { };
+          automation = "!include automations.yaml";
           http = {
             server_host = [
               "127.0.0.1"
@@ -80,6 +81,9 @@ in
         };
       };
     };
+    systemd.tmpfiles.rules = [
+      "f ${config.services.home-assistant.configDir}/automations.yaml 0600 hass hass - []"
+    ];
     networking = {
       firewall.allowedTCPPorts = [ 1883 ];
     };
