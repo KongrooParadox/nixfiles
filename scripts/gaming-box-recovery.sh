@@ -15,38 +15,41 @@ ha=$3
 off_seconds=$4
 action=$5
 state=$HOME/.config/$box-recovery
-read -r id <"$state/recovery-id"
-[[ $id =~ ^${box}-[0-9a-f]{64}$ ]] || exit 64
+credential=/run/secrets/$box-recovery-id
+if [[ ! -e $credential && ! -L $credential ]]; then
+  credential=$state/recovery-id
+fi
+if ! IFS= read -r id <"$credential" ||
+  [[ ! $id =~ ^${box}-[0-9a-f]{64}$ ]] ||
+  ! cmp -s -- "$credential" <(printf '%s\n' "$id"); then
+  echo 'Recovery credential must contain exactly one webhook ID line.' >&2
+  exit 64
+fi
 remote=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5)
-boot_id() {
-  timeout 10 "${remote[@]}" "ops@$host" cat /proc/sys/kernel/random/boot_id
+check_ssh() {
+  timeout 10 "${remote[@]}" "ops@$host" true
 }
 
 case $action in
-  probe)
-    before=$(boot_id)
-    [[ $before =~ ^[0-9a-f-]{36}$ ]] || exit 1
-    ;;
+  probe) ;;
   recover)
-    if ! read -r before probe_host probe_ha probe_off <"$state/boot-id" ||
-      [[ ! $before =~ ^[0-9a-f-]{36}$ || $probe_host != "$host" ||
-        $probe_ha != "$ha" || $probe_off != "$off_seconds" ]]; then
-      echo 'Recovery must use the same endpoints and off time as the successful probe.' >&2
-      exit 1
-    fi
     if ping -n -c 3 -W 2 "$host" >/dev/null; then
       echo "$host responds to ping; refusing recovery." >&2
       exit 1
     else
       [[ $? == 1 ]] || exit 2
     fi
-    if error=$(LC_ALL=C boot_id 2>&1); then
+    if error=$(LC_ALL=C check_ssh 2>&1); then
       echo "$host responds to SSH; refusing recovery." >&2
       exit 1
     else
-      [[ $? == 255 && ${error%$'\r'} == "ssh: connect to host $host port 22: Connection timed out" ]] || exit 2
+      [[ $? == 255 ]] || exit 2
+      case ${error%$'\r'} in
+        "ssh: connect to host $host port 22: Connection timed out" | \
+        "ssh: connect to host $host port 22: No route to host") ;;
+        *) echo "Unexpected SSH result; refusing recovery." >&2; exit 2 ;;
+      esac
     fi
-    rm "$state/boot-id"
     ;;
   *) echo 'Expected probe or recover.' >&2; exit 64 ;;
 esac
@@ -56,7 +59,6 @@ printf 'url = "http://127.0.0.1:8123/api/webhook/%s"\n' "$id" |
   timeout 20 "${remote[@]}" "ops@$ha" \
     "curl -q --noproxy '*' --fail --silent --show-error --max-time 10 --config - --json '{\"action\":\"$action\"}'"
 if [[ $action == probe ]]; then
-  printf '%s %s %s %s\n' "$before" "$host" "$ha" "$off_seconds" >"$state/boot-id"
   echo 'Verify the notification in Home Assistant before arming. HTTP 200 alone is not proof.'
   exit 0
 fi
@@ -66,10 +68,10 @@ fi
 deadline=$((SECONDS + 2 * off_seconds + 360))
 while (( SECONDS < deadline )); do
   sleep 10
-  if after=$(boot_id 2>/dev/null) && [[ $after =~ ^[0-9a-f-]{36}$ && $after != "$before" ]]; then
-    printf 'SSH restored; boot changed from %s to %s\n' "$before" "$after"
+  if check_ssh 2>/dev/null; then
+    echo "SSH available on $host. Verify system health before continuing."
     exit 0
   fi
 done
-echo 'No changed boot ID confirmed. Inspect HA and the outlet; do not retry automatically.' >&2
+echo 'SSH did not return. Inspect HA and the outlet; do not retry automatically.' >&2
 exit 1
