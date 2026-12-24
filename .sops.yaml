@@ -28,6 +28,11 @@ keys:
   - &yggdrasil-root age1jmazcskxhmlcv5ne4mvu98crszu7ptg3q5kgcp53ck6pfsjeng8qz7vf7w
   - &vili age1ak66v60p8ws2vf2m56c0q64q6j7cts4atrhua5jwvkx85eq5y3qsn6q8vt
 creation_rules:
+  - path_regex: ^secrets/mjolnir-recovery\.bin$
+    key_groups:
+      - age:
+          - *njord
+          - *vili
   - path_regex: secrets/.*\.(yaml|json)$
     key_groups:
       - age:
