@@ -1,4 +1,5 @@
 {
+  config,
   gateway,
   helpers,
   host,
@@ -47,6 +48,13 @@ in
     };
   };
 
+  sops.secrets."mjolnir-recovery-id" = {
+    sopsFile = ../../secrets/mjolnir-recovery.bin;
+    format = "binary";
+    owner = "hass";
+    mode = "0600";
+  };
+
   kp = {
     dhcp-server.enable = true;
     networking.networkmanager.useDHCP = false;
@@ -63,6 +71,7 @@ in
           };
           recovery = {
             enable = true;
+            webhookIdFile = config.sops.secrets."mjolnir-recovery-id".path;
             switch = "switch.tasmota_f046e0_1760_alimentation_prusa";
             powerOffSeconds = 120;
           };

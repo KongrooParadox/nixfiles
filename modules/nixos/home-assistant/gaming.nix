@@ -117,10 +117,20 @@ in
                 };
               };
               recovery = {
-                enable = lib.mkEnableOption "one-shot emergency power recovery";
+                enable = lib.mkEnableOption "budgeted autonomous power recovery";
+                webhookIdFile = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Runtime file containing the webhook ID. Defaults to BOX_ID-recovery-id in the Home Assistant config directory.";
+                };
                 switch = lib.mkOption {
                   type = lib.types.strMatching "switch\\.[a-z0-9_]+";
                   description = "Outlet entity that powers only this gaming box.";
+                };
+                defaultPowerCycleBudget = lib.mkOption {
+                  type = lib.types.ints.between 1 20;
+                  default = 5;
+                  description = "Initial power-cycle allowance before the operator sets a budget in Home Assistant.";
                 };
                 powerOffSeconds = lib.mkOption {
                   type = lib.types.ints.between 120 600;

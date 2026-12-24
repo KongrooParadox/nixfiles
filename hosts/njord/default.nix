@@ -65,6 +65,12 @@ in
     services.automatic-timezoned.enable = lib.mkForce false;
 
     sops.secrets."wireguard/proton/ar-25" = { };
+    sops.secrets."mjolnir-recovery-id" = {
+      sopsFile = ../../secrets/mjolnir-recovery.bin;
+      format = "binary";
+      owner = "robot";
+      mode = "0600";
+    };
     networking.wg-quick.interfaces.wg-ar-25 = {
       address = [ "10.2.0.2/32" ];
       autostart = false;
