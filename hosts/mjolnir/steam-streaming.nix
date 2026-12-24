@@ -30,6 +30,10 @@ in
           jovianFinal: jovianPrev: {
             gamescope-session = jovianPrev.gamescope-session.overrideAttrs (old: {
               patches = (old.patches or [ ]) ++ [ ./gamescope-session-resolution.patch ];
+              postPatch = old.postPatch + ''
+                substituteInPlace steam-launcher \
+                  --replace-fail '"-gamepadui")' '"-gamepadui" "+app_download_enable" "0")'
+              '';
             });
           }
         );
