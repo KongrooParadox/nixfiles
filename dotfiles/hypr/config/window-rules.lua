@@ -58,8 +58,8 @@ hl.window_rule({
   workspace = 7,
 })
 hl.window_rule({
-  name = "moonlight",
-  match = { class = "^(com.moonlight_stream.Moonlight)$" },
+  name = "gaming",
+  match = { class = "^(com.moonlight_stream.Moonlight|io.github.ramazankara.nightjar)$" },
   border_size = 0,
   workspace = 7,
 })

@@ -13,6 +13,8 @@ let
   cfg = config.kp.desktop;
 in
 {
+  options.kp.apps.nightjar.enable = lib.mkEnableOption "Nightjar game streaming client";
+
   options.kp.desktop = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -115,6 +117,7 @@ in
           zapzap
         ]
         ++ lib.optionals config.kp.apps.krita.enable [ krita ]
+        ++ lib.optionals config.kp.apps.nightjar.enable [ (pkgs.callPackage ./nightjar.nix { }) ]
         ++ lib.optionals usesDisplaylink [
           displaylink
         ];

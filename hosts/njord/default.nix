@@ -28,6 +28,7 @@ in
     # (~0.8 GiB) had no users. Revisit if a USB device needs firmware.
     hardware.enableRedistributableFirmware = false;
     kp = {
+      apps.nightjar.enable = true;
       asahi = {
         enable = true;
         steam.enable = true;
