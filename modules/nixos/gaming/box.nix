@@ -45,7 +45,7 @@ in
       gamescopeOutput = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Output name in the Gamescope mode file. Set to enable client resolution switching.";
+        description = "Output name in the Gamescope mode file. Set to start Gamescope at 1920×1080@60 Hz for streaming.";
       };
     };
     retrodeck.enable = lib.mkEnableOption "RetroDECK for the gaming box" // {

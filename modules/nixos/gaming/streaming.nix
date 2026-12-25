@@ -7,18 +7,9 @@
 let
   cfg = config.kp.gaming.box;
   streaming = config.kp.gaming.sunshine.enable;
-  clientResolution = streaming && cfg.sunshine.gamescopeOutput != null;
-  sunshineGamescopeMode = pkgs.writeShellApplication {
-    name = "sunshine-gamescope-mode";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.systemd
-      pkgs.util-linux
-    ];
-    text = ''
-      output=${lib.escapeShellArg cfg.sunshine.gamescopeOutput}
-    ''
-    + builtins.readFile ./sunshine-gamescope-mode.sh;
+  fixedResolution = streaming && cfg.sunshine.gamescopeOutput != null;
+  resolutionPatch = pkgs.replaceVars ./gamescope-session-resolution.patch {
+    output = lib.escapeShellArg cfg.sunshine.gamescopeOutput;
   };
   sunshinePlasmaRebind = pkgs.writeShellApplication {
     name = "sunshine-plasma-rebind";
@@ -39,7 +30,7 @@ in
                 (old.patches or [ ])
                 ++ [ ./gamescope-session-wayland.patch ]
                 ++ lib.optional streaming ./gamescope-session-sunshine.patch
-                ++ lib.optional clientResolution ./gamescope-session-resolution.patch;
+                ++ lib.optional fixedResolution resolutionPatch;
               postPatch =
                 old.postPatch
                 + lib.optionalString cfg.pauseDownloadsOnStartup ''
@@ -51,8 +42,6 @@ in
         );
       })
     ];
-
-    environment.systemPackages = lib.optionals clientResolution [ sunshineGamescopeMode ];
 
     environment.etc."xdg/autostart/gaming-box-sunshine-plasma-rebind.desktop".text =
       lib.mkIf streaming ''
@@ -67,19 +56,6 @@ in
 
     systemd.user.services.sunshine.partOf = lib.mkIf streaming (lib.mkForce [ ]);
 
-    services.sunshine.applications.apps = lib.mkIf streaming (
-      [ { name = "Desktop"; } ]
-      ++ lib.optionals clientResolution [
-        {
-          name = "Steam (client resolution)";
-          prep-cmd = [
-            {
-              do = "${sunshineGamescopeMode}/bin/sunshine-gamescope-mode set-client";
-              undo = "${sunshineGamescopeMode}/bin/sunshine-gamescope-mode restore";
-            }
-          ];
-        }
-      ]
-    );
+    services.sunshine.applications.apps = lib.mkIf streaming [ { name = "Desktop"; } ];
   };
 }

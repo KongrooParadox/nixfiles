@@ -4,8 +4,10 @@ Import `modules/nixos/gaming/box.nix` on a host that can run the pinned Jovian
 module. Set `kp.gaming.box.enable = true` and `kp.gaming.box.user` to the local
 Steam session user. Hyprland, Sunshine, RetroDECK and startup download pausing
 are on by default. Set `sunshine.gamescopeOutput` to the output name from
-Gamescope's saved mode file to offer the client-resolution Steam app. The
-client-resolution helper currently supports 1920×1080 and 2560×1600.
+Gamescope's saved mode file to start the session at 1920×1080@60 Hz. Select
+**Desktop** in Moonlight. Sunshine scales the stream without restarting
+Gamescope or Steam. The session uses a private mode file and leaves Steam's
+saved mode untouched.
 
 Add each Home Assistant host's dedicated Steam control **public** key to
 `gamingControlKeys` in the site inventory. The profile authorizes keys from
