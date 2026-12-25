@@ -2,6 +2,7 @@
   config,
   domain,
   helpers,
+  isUnstable,
   lib,
   pkgs,
   ...
@@ -210,7 +211,12 @@ in
         group = "media";
         openFilesLimit = 2000;
         openFirewall = false;
-        package = pkgs.deluged; # no GTK client
+        package = pkgs.deluged.overrideAttrs (
+          lib.optionalAttrs isUnstable {
+            # Both Deluge variants install the same Python distribution.
+            pname = "deluge";
+          }
+        );
         web = {
           enable = true;
           openFirewall = false;

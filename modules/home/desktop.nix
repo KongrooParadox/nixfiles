@@ -45,6 +45,12 @@ in
       ]
       ++ lib.optionals (isLinux && osConfig.kp.apps.wine.enable) [ wineWow64Packages.waylandFull ];
     programs.mpv = {
+      config =
+        lib.mkIf ((osConfig.kp.asahi.enable or false) && osConfig.hardware.asahi.avd.vaapi-support)
+          {
+            hwdec = "vaapi";
+            gpu-api = "opengl";
+          };
       enable = true;
       scripts = [ pkgs.mpvScripts.mpris ];
     };

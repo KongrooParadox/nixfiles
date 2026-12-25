@@ -2,7 +2,6 @@
   config,
   lib,
   inputs,
-  pkgs,
   usesDisplaylink,
   ...
 }:
@@ -23,8 +22,6 @@ in
 
   config = lib.mkIf cfg.enable {
 
-    nixpkgs.overlays = [ inputs.apple-silicon.overlays.apple-silicon-overlay ];
-
     kp.desktop.hyprland.drmDevices = lib.mkForce (
       [ "/dev/dri/asahi-display" ]
       ++ lib.optionals usesDisplaylink [
@@ -44,7 +41,35 @@ in
 
     hardware = {
       asahi = {
+        avd = {
+          enable = true;
+          vaapi-support = true;
+          codecs = [ "all" ];
+        };
         enable = true;
+        # Keep the DP Alt Mode kernel reproducible without changing its source hash.
+        overlay = lib.composeExtensions inputs.apple-silicon.overlays.apple-silicon-overlay (
+          final: prev: {
+            linux-asahi = prev.linux-asahi.override {
+              callPackage =
+                package: args:
+                final.callPackage package (
+                  args
+                  // {
+                    fetchFromGitHub =
+                      source:
+                      assert source.rev == "fairydust";
+                      final.fetchFromGitHub (
+                        source
+                        // {
+                          rev = "aa80b0df8c5a2bd11e5810052282b803d5e43870";
+                        }
+                      );
+                  }
+                );
+            };
+          }
+        );
         # Speakers and the ambient light sensor only matter on a desktop
         setupAsahiSound = config.kp.desktop.enable;
       };
