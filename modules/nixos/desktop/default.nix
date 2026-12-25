@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  isUnstable,
   lib,
   pkgs,
   stateVersion,
@@ -73,7 +74,11 @@ in
           bitwarden-cli
           cmake
           ddcutil
-          deluge-gtk
+          (deluge-gtk.overrideAttrs (
+            lib.optionalAttrs isUnstable {
+              pname = "deluge";
+            }
+          ))
           element-desktop
           gcc
           gnumake
@@ -97,9 +102,24 @@ in
           nodejs_22
           pavucontrol
           pkg-config
-          proton-vpn
+          (proton-vpn.overrideAttrs (
+            lib.optionalAttrs isUnstable {
+              pname = "proton-vpn-gtk-app";
+            }
+          ))
           protonmail-bridge
-          python3
+          (python3.overrideAttrs (
+            old:
+            lib.optionalAttrs isUnstable {
+              passthru = old.passthru // {
+                doc = old.passthru.doc.overrideAttrs {
+                  # Sphinx resolves the search scorer path from its working directory.
+                  preBuildSphinx = "cd Doc";
+                  sphinxRoot = ".";
+                };
+              };
+            }
+          ))
           remmina
           samba
           screenkey

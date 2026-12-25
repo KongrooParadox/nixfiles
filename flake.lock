@@ -50,11 +50,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797625533,
-        "narHash": "sha256-gPO/l9Z81Md0PKxvF1VQIjMRXICgFvKtSykPPcsmV0E=",
+        "lastModified": 1798281745,
+        "narHash": "sha256-6AhYRz3njI/8HvS675WVBD0AU5Uq73iBJK8rJ9JtrW8=",
         "owner": "KongrooParadox",
         "repo": "nixos-apple-silicon",
-        "rev": "b252d14d6d194b862001d85ee9ca80139a41cf15",
+        "rev": "ef69bc3e30d59eb032525d85fc7bcc9e32c97916",
         "type": "github"
       },
       "original": {
@@ -1357,11 +1357,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
