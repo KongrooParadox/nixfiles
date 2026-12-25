@@ -1,11 +1,18 @@
 {
   config,
   inputs,
+  helpers,
+  site,
+  pkgs,
   lib,
   ...
 }:
 {
-  imports = [ inputs.port-testbench.nixosModules.default ];
+  disabledModules = [ "services/networking/moonshine.nix" ];
+  imports = [
+    inputs.port-testbench.nixosModules.default
+    inputs.moonshine.nixosModules.default
+  ];
 
   config = lib.mkIf (config.mjolnir.role == "gaming") {
     kp.gaming.box = {
@@ -20,5 +27,80 @@
       sw_preset = "ultrafast";
       min_threads = 2;
     };
+
+    services.moonshine = {
+      enable = true;
+      user = "ops";
+      uid = 1000;
+      openFirewall = false;
+      package = inputs.moonshine.packages.x86_64-linux.default.overrideAttrs (old: {
+        # BC-250 exposes compute queues but no Vulkan Video queue.
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/gpu.rs --replace-fail \
+            'video_builder().build_on(&instance)' \
+            'video_builder().require_pyrowave().build_on(&instance)'
+        '';
+      });
+      settings = {
+        name = "Mjolnir PyroWave";
+        address = "0.0.0.0";
+        allow_sleep = false;
+        allow_restart_shutdown = false;
+        webserver = {
+          port = 37989;
+          port_https = 37984;
+          certificate = "$HOME/.config/moonshine/cert.pem";
+          private_key = "$HOME/.config/moonshine/key.pem";
+        };
+        ui = {
+          port = 37990;
+          allowed_networks = [ "127.0.0.1/32" ];
+          streaming = false;
+        };
+        stream = {
+          port = 38010;
+          video.port = 37998;
+          control.port = 37999;
+          audio.port = 38000;
+          audio.microphone = false;
+          audio.microphone_port = 38001;
+        };
+        application_scanner = [ ];
+        application = [
+          {
+            title = "Vulkan Cube";
+            command = [
+              "${pkgs.vulkan-tools}/bin/vkcube"
+              "--wsi"
+              "wayland"
+            ];
+          }
+          {
+            title = "Steam (isolated)";
+            profile = "pyrowave";
+            steam_integration = true;
+            command = [
+              "/run/current-system/sw/bin/steam"
+              "-steamos3"
+              "+app_download_enable"
+              "0"
+              "steam://open/bigpicture"
+            ];
+          }
+        ];
+      };
+    };
+
+    systemd.services."moonshine@ops".serviceConfig.UMask = "0077";
+
+    # Only direct traffic from Njord: Vili source-NATs subnet-routed clients.
+    networking.firewall.extraCommands =
+      let
+        njord = helpers.ipv4AddressOf site "njord";
+      in
+      ''
+        iptables -w -A nixos-fw -i enp4s0 -s ${njord}/32 -p tcp -m multiport --dports 37984,37989,38010 -j nixos-fw-accept
+        iptables -w -A nixos-fw -i enp4s0 -s ${njord}/32 -p udp -m multiport --dports 37998,37999,38000 -j nixos-fw-accept
+      '';
   };
 }

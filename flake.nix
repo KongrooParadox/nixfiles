@@ -21,6 +21,7 @@
       url = "git+ssh://git@gitlab.com/mirai-gadget-laboratory/k8s-nix/k8s-nix-infra.git?ref=main";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    moonshine.url = "github:hgaiser/moonshine/a056cee65fa23ab02596456c5ec22d76c408e68f";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs-unstable";

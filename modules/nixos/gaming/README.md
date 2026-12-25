@@ -17,6 +17,31 @@ registered key get no SSH access from the profile. Override `allowedHosts`
 to authorize a different same-site controller, or disable
 `kp.gaming.box.homeAssistant` to opt out.
 
+## Mjolnir PyroWave
+
+Use Nightjar on wired Njord and add `192.168.2.25:37989`. Select PyroWave
+and test **Vulkan Cube** at 1920×1200, 30 FPS before launching **Steam
+(isolated)**. The separate `pyrowave` profile needs its own Steam sign-in.
+Check that downloads are paused. Sunshine's Desktop session remains available.
+
+For pairing, forward the local-only control panel from Njord:
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:37990:127.0.0.1:37990 ops@mjolnir.oujda.kongroo.ovh
+```
+
+Open `http://127.0.0.1:37990` and approve only your Nightjar request.
+Close the tunnel after pairing. The panel can launch commands as `ops`.
+
+Mjolnir accepts the stream directly from Njord's wired reservation only.
+If `ip route get 192.168.2.25 ipproto tcp dport 37989` selects Tailscale,
+Vili hides the client address. Use the direct LAN route for the streaming
+ports rather than allowing Vili through the firewall.
+
+Stop `moonshine@ops.service` to end Moonshine sessions. Switch back to the
+previous NixOS generation to remove the service and its firewall rules.
+Keep `~ops/.local/share/moonshine/profiles/pyrowave` for local game saves.
+
 ## Home Assistant
 
 Enable `kp.home-assistant.gaming` on the controller and add each target under
