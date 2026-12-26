@@ -91,7 +91,11 @@
       };
     };
 
-    systemd.services."moonshine@ops".serviceConfig.UMask = "0077";
+    systemd.services."moonshine@ops" = {
+      serviceConfig.UMask = "0077";
+      # Ferriscope receives black frames from Steam Big Picture with Xwayland Glamor.
+      environment.XWAYLAND_NO_GLAMOR = "1";
+    };
 
     # Only direct traffic from Njord: Vili source-NATs subnet-routed clients.
     networking.firewall.extraCommands =
