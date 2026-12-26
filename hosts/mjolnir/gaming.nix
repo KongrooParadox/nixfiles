@@ -124,25 +124,28 @@
     };
 
     # Without a logged-in seat, only the streaming service needs virtual input access.
-    services.udev.extraRules = ''
+    services.udev.extraRules = lib.mkIf config.services.moonshine.enable ''
       SUBSYSTEM=="misc", KERNEL=="uhid", GROUP="moonshine", MODE="0660"
     '';
 
-    systemd.services."moonshine@ops" = {
-      serviceConfig.SupplementaryGroups = [ "uinput" ];
-      serviceConfig.UMask = "0077";
-      # Ferriscope receives black frames from Steam Big Picture with Xwayland Glamor.
-      environment.XWAYLAND_NO_GLAMOR = "1";
+    systemd.services = lib.mkIf config.services.moonshine.enable {
+      "moonshine@ops" = {
+        serviceConfig.SupplementaryGroups = [ "uinput" ];
+        serviceConfig.UMask = "0077";
+        # Ferriscope receives black frames from Steam Big Picture with Xwayland Glamor.
+        environment.XWAYLAND_NO_GLAMOR = "1";
+      };
     };
 
     # Only direct traffic from Njord: Vili source-NATs subnet-routed clients.
-    networking.firewall.extraCommands =
+    networking.firewall.extraCommands = lib.mkIf config.services.moonshine.enable (
       let
         clients = helpers.ipv4AddressesOf site "njord";
       in
       lib.concatMapStrings (client: ''
         iptables -w -A nixos-fw -i enp4s0 -s ${client}/32 -p tcp -m multiport --dports 37984,37989,38010 -j nixos-fw-accept
         iptables -w -A nixos-fw -i enp4s0 -s ${client}/32 -p udp -m multiport --dports 37998,37999,38000 -j nixos-fw-accept
-      '') clients;
+      '') clients
+    );
   };
 }

@@ -28,6 +28,7 @@ in
       desktopSession = lib.mkForce null;
     };
     kp.gaming.sunshine.enable = lib.mkForce false;
+    services.moonshine.enable = lib.mkForce false;
     boot.kernelModules = [ "nct6687" ];
     # Package the module without enabling ZFS mounts, imports, or root support.
     boot.extraModulePackages = [ zfsModule ];
@@ -57,8 +58,9 @@ in
         assertion =
           config.systemd.defaultUnit == "multi-user.target"
           && !config.jovian.steam.autoStart
-          && !config.services.sunshine.enable;
-        message = "Mjolnir kernel test must boot to a TTY without Steam autostart or Sunshine.";
+          && !config.services.sunshine.enable
+          && !config.services.moonshine.enable;
+        message = "Mjolnir kernel test must boot to a TTY without Steam autostart, Sunshine or Moonshine.";
       }
       {
         assertion = lib.any (

@@ -11,8 +11,8 @@ port-testbench module or install its runtimes, so no port releases or caches are
 needed. The normal `mjolnir` target retains its ports.
 The test target is separate from `mjolnir`; it does not replace or activate the
 gaming configuration. It boots to `multi-user.target` by default. Steam
-does not auto-start and Sunshine is disabled on the test target. No boot-menu
-kernel argument is needed for the first non-graphical boot.
+does not auto-start, and both Sunshine and Moonshine are disabled on the test
+target. No boot-menu kernel argument is needed for the first non-graphical boot.
 
 ## Build and inspect, without activating
 
@@ -29,6 +29,9 @@ test "$(nix eval --raw --no-update-lock-file "$cfg.boot.kernelPackages.kernel.dr
 test "$(nix eval --raw --no-update-lock-file "$cfg.systemd.defaultUnit")" = multi-user.target
 test "$(nix eval --json --no-update-lock-file "$cfg.jovian.steam.autoStart")" = false
 test "$(nix eval --json --no-update-lock-file "$cfg.services.sunshine.enable")" = false
+test "$(nix eval --json --no-update-lock-file "$cfg.services.moonshine.enable")" = false
+test "$(nix eval --json --no-update-lock-file "$cfg.systemd.services" \
+  --apply 'services: !(services ? "moonshine@ops")')" = true
 nix eval --json --no-update-lock-file "$cfg.boot.kernelModules"
 nix eval --json --no-update-lock-file "$cfg.boot.kernelParams"
 nix eval --json --no-update-lock-file "$cfg.boot.extraModulePackages" \
@@ -219,6 +222,10 @@ case "$(uname -r)" in
 esac
 test "$(systemctl get-default)" = multi-user.target
 systemctl is-active sshd
+case "$(systemctl show --property=ActiveState --value moonshine@ops.service)" in
+  inactive) ;;
+  *) echo "FAIL: Moonshine is not inactive"; exit 1 ;;
+esac
 test "$(findmnt -n -o FSTYPE /)" = xfs
 findmnt /
 test -d "/run/booted-system/kernel-modules/lib/modules/$(uname -r)"
@@ -237,8 +244,9 @@ BASH
 ```
 
 Expected: `PASS baseline`; kernel starts with `7.3.8`; root is XFS; AMDGPU
-is bound, nct6687 is loaded and `sshd` is active. The block verifies the known-good default and absence of a one-shot entry. A 7.2 boot is a failure to boot the
-candidate, not a pass.
+is bound, nct6687 is loaded, `sshd` is active and Moonshine is inactive. The
+block verifies the known-good default and absence of a one-shot entry. A 7.2
+boot is a failure to boot the candidate, not a pass.
 
 ### 2. Ten-minute idle stability test (from a second LAN computer)
 
@@ -257,6 +265,7 @@ probe() {
         test "$(readlink -e /run/booted-system)" = "$(cat "$HOME/bc250-pr19/candidate-system")"
         test "$(systemctl get-default)" = multi-user.target
         systemctl is-active --quiet sshd
+        test "$(systemctl show --property=ActiveState --value moonshine@ops.service)" = inactive
         cat /proc/sys/kernel/random/boot_id
       '
 }
@@ -424,7 +433,8 @@ BASH
 Expected: a rotating cube appears on the physical monitor, exits after
 300 frames, and `PASS Vulkan command checks` is printed. A black window,
 visible corruption or timeout is a failure even if the command exits 0.
-Do not use Sunshine, Steam, Moonlight, or a virtual display for this test.
+Do not use Sunshine, Moonshine, Steam, Moonlight, Nightjar, or a virtual display
+for this test.
 
 ### 6. KFD/ROCm GPU compute
 
