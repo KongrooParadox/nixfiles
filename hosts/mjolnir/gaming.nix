@@ -28,6 +28,31 @@
       min_threads = 2;
     };
 
+    environment.systemPackages = [
+      (pkgs.writeShellApplication {
+        name = "pengvin-benchmark";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.gnutar
+        ];
+        text = ''
+          umask 077
+          state="$HOME/.local/state/PengVIn"
+          saves=$(mktemp -d "$state/tour.XXXXXXXX")
+          trap 'rm -rf -- "$saves"' EXIT
+
+          # A completed Tour writes a story save that diverts the next launch into a mission.
+          tar -C "$state/tour-saves" --exclude='SARC*' -cf - 7952987A | tar -C "$saves" -xf -
+
+          # Back Slot 2 before the first graphics submission on the BC-250.
+          /run/current-system/sw/bin/pengvin run --bench tour --precompile smart \
+            --set "paths.saves=$saves" \
+            --set experiments.slot2_demand=off \
+            --set dev.keys.always=42-46:Enter,57-60:Enter,73-77:Enter,90-94:Enter
+        '';
+      })
+    ];
+
     services.moonshine = {
       enable = true;
       user = "ops";
@@ -74,6 +99,10 @@
               "--wsi"
               "wayland"
             ];
+          }
+          {
+            title = "PengVIn Benchmark";
+            command = [ "/run/current-system/sw/bin/pengvin-benchmark" ];
           }
           {
             title = "Steam (isolated)";

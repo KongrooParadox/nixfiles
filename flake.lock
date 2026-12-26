@@ -1200,6 +1200,22 @@
     },
     "nixpkgs_11": {
       "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_12": {
+      "locked": {
         "lastModified": 1790769526,
         "narHash": "sha256-5AIVFLRcx8YAwbFTVPTs7YhwJH7JyHfAQsvXmpovcXI=",
         "owner": "NixOS",
@@ -1499,6 +1515,27 @@
         "type": "github"
       }
     },
+    "pengvin": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_11",
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1798302766,
+        "narHash": "sha256-7acN53MlEyZrw103VYl1n7cRiEPZD7ymXz8/Gsyh1kg=",
+        "ref": "unstable",
+        "rev": "7ccc42a5f99e17916cad14ad6b16d6564499f9c3",
+        "shallow": true,
+        "type": "git",
+        "url": "https://iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b/z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih"
+      },
+      "original": {
+        "ref": "unstable",
+        "shallow": true,
+        "type": "git",
+        "url": "https://iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b/z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih"
+      }
+    },
     "plugins-tiny-md-nvim": {
       "flake": false,
       "locked": {
@@ -1534,19 +1571,19 @@
     "port-testbench": {
       "inputs": {
         "nixpkgs": "nixpkgs_10",
-        "rust-overlay": "rust-overlay"
+        "pengvin": "pengvin"
       },
       "locked": {
-        "lastModified": 1798071180,
-        "narHash": "sha256-oz9uDSpXprmaqZpwyNOi+TRDZHHl7nZAdRng/53R6Eo=",
+        "lastModified": 1798325468,
+        "narHash": "sha256-zE1e6zHJjdrLm7E4Hjrm7n4pRDt0gGAMwBvopDomtuY=",
         "owner": "KongrooParadox",
         "repo": "port-testbench",
-        "rev": "c359c45100d7fedea19811829945b35744f84cb1",
+        "rev": "ca38503f67624f5a1399c89b4868c101ce4219bf",
         "type": "github"
       },
       "original": {
         "owner": "KongrooParadox",
-        "ref": "automation/update-port-pins",
+        "ref": "develop",
         "repo": "port-testbench",
         "type": "github"
       }
@@ -1665,15 +1702,16 @@
       "inputs": {
         "nixpkgs": [
           "port-testbench",
+          "pengvin",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797580610,
-        "narHash": "sha256-yTvztENzFoHl44aZNdsOdNxVQ5RQfOhcO7C7+hGAviA=",
+        "lastModified": 1797093872,
+        "narHash": "sha256-qGbmxE1eJOYSeCiJwKjpc6Szh4Fn/G4E13Gd55hGqew=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "7fa794cf6ea35b7d64455be9972fdd967d5748d5",
+        "rev": "4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3",
         "type": "github"
       },
       "original": {
@@ -1700,7 +1738,7 @@
     },
     "sops-nix": {
       "inputs": {
-        "nixpkgs": "nixpkgs_11"
+        "nixpkgs": "nixpkgs_12"
       },
       "locked": {
         "lastModified": 1791639265,
