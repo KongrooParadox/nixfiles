@@ -9,6 +9,24 @@
 let
   cfg = config.kp.tailscale;
   keyName = "tailscale/keys/${site}";
+  siteSubnets = lib.unique (lib.mapAttrsToList (_: cfg: cfg.subnet) (import ../../facts/sites.nix));
+  # Tailscale looks up table 52 at 5270. Only prefer local-origin traffic
+  # and reject less-specific routes (including the default) when away.
+  lanRules =
+    action:
+    lib.concatMapStrings (
+      cidr:
+      let
+        prefix = lib.toInt (lib.last (lib.splitString "/" cidr));
+        selector = "pref 5260 iif lo to ${cidr} lookup main";
+      in
+      ''
+        existing=$(ip -4 rule show ${selector})
+        if [[ ${if action == "add" then "-z" else "-n"} "$existing" ]]; then
+          ip -4 rule ${action} ${selector} suppress_prefixlength ${toString (prefix - 1)}
+        fi
+      ''
+    ) siteSubnets;
 in
 {
   options.kp.tailscale = {
@@ -80,8 +98,21 @@ in
       };
     };
 
-    systemd.services = lib.mkIf cfg.exitNode or cfg.subnetRouter {
-      ethtool-tailscale = {
+    systemd.services = {
+      tailscale-lan = lib.mkIf cfg.acceptRoutes {
+        description = "Prefer known site LANs before Tailscale subnet routes";
+        wantedBy = [ "multi-user.target" ];
+        before = [ "tailscaled.service" ];
+        path = [ pkgs.iproute2 ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+        };
+        script = lanRules "add";
+        preStop = lanRules "del";
+      };
+      ethtool-tailscale = lib.mkIf (cfg.exitNode or cfg.subnetRouter) {
         description = "ethtool optimizations for tailscale performance";
         serviceConfig = {
           Type = "oneshot";

@@ -31,6 +31,10 @@ builtins.mapAttrs (site: cfg: cfg) {
     unmanagedHosts = {
       box.ipv4 = "192.168.2.1";
       k8s.ipv4 = "192.168.2.40";
+      njord-wifi = {
+        dhcpReservation = true;
+        ipv4 = "192.168.2.54";
+      };
       jetkvm = {
         dhcpReservation = true;
         ipv4 = "192.168.2.6";

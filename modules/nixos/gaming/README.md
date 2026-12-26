@@ -19,7 +19,7 @@ to authorize a different same-site controller, or disable
 
 ## Mjolnir PyroWave
 
-Use Nightjar on wired Njord and add `192.168.2.25:37989`. Select PyroWave
+Use Nightjar on Njord and add `192.168.2.25:37989`. Select PyroWave
 and test **Vulkan Cube** at 1920×1200, 30 FPS before launching **Steam
 (isolated)**. The separate `pyrowave` profile needs its own Steam sign-in.
 Check that downloads are paused. Sunshine's Desktop session remains available.
@@ -33,10 +33,15 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:37990:127.0.0.1:37990 ops@mjolni
 Open `http://127.0.0.1:37990` and approve only your Nightjar request.
 Close the tunnel after pairing. The panel can launch commands as `ops`.
 
-Mjolnir accepts the stream directly from Njord's wired reservation only.
-If `ip route get 192.168.2.25 ipproto tcp dport 37989` selects Tailscale,
-Vili hides the client address. Use the direct LAN route for the streaming
-ports rather than allowing Vili through the firewall.
+Mjolnir accepts direct streams from Njord on Ethernet (`192.168.2.52`)
+or Wi-Fi (`192.168.2.54`). Deploy Vili's DHCP reservation and renew the
+Wi-Fi lease before testing. Check `ip route get 192.168.2.25` for the
+local interface and source. Vili hides the client address over Tailscale;
+do not allow its address through the streaming firewall.
+
+Hosts accepting Tailscale routes prefer main-table routes at least as
+specific as a known site subnet. An unrelated network using the same
+subnet can therefore win while travelling. Check the route before connecting.
 
 Stop `moonshine@ops.service` to end Moonshine sessions. Switch back to the
 previous NixOS generation to remove the service and its firewall rules.
