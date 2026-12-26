@@ -43,8 +43,8 @@ in
       })
     ];
 
-    environment.etc."xdg/autostart/gaming-box-sunshine-plasma-rebind.desktop".text =
-      lib.mkIf streaming ''
+    environment.etc = lib.mkIf streaming {
+      "xdg/autostart/gaming-box-sunshine-plasma-rebind.desktop".text = ''
         [Desktop Entry]
         Type=Application
         Name=Sunshine display handoff
@@ -53,8 +53,8 @@ in
         NoDisplay=true
         OnlyShowIn=KDE;
       '';
-
-    systemd.user.services.sunshine.partOf = lib.mkIf streaming (lib.mkForce [ ]);
+    };
+    systemd.user.services = lib.mkIf streaming { sunshine.partOf = lib.mkForce [ ]; };
 
     services.sunshine.applications.apps = lib.mkIf streaming [ { name = "Desktop"; } ];
   };

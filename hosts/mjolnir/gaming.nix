@@ -18,15 +18,12 @@
     kp.gaming.box = {
       enable = true;
       user = "ops";
-      sunshine.gamescopeOutput = "BCV BC250 VKMS";
+      autoStart = false;
+      sunshine.enable = false;
     };
 
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
     protonPorts.dataDirectory = "/home/ops/Games/port-data";
-    services.sunshine.settings = {
-      sw_preset = "ultrafast";
-      min_threads = 2;
-    };
 
     environment.systemPackages = [
       (pkgs.writeShellApplication {
@@ -105,8 +102,7 @@
             command = [ "/run/current-system/sw/bin/pengvin-benchmark" ];
           }
           {
-            title = "Steam (isolated)";
-            profile = "pyrowave";
+            title = "Steam";
             steam_integration = true;
             command = [
               "/run/current-system/sw/bin/steam"
@@ -120,7 +116,13 @@
       };
     };
 
+    # Without a logged-in seat, only the streaming service needs virtual input access.
+    services.udev.extraRules = ''
+      SUBSYSTEM=="misc", KERNEL=="uhid", GROUP="moonshine", MODE="0660"
+    '';
+
     systemd.services."moonshine@ops" = {
+      serviceConfig.SupplementaryGroups = [ "uinput" ];
       serviceConfig.UMask = "0077";
       # Ferriscope receives black frames from Steam Big Picture with Xwayland Glamor.
       environment.XWAYLAND_NO_GLAMOR = "1";

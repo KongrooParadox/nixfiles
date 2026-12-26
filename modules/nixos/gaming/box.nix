@@ -29,6 +29,9 @@ in
 
   options.kp.gaming.box = {
     enable = lib.mkEnableOption "the Gamescope gaming box profile";
+    autoStart = lib.mkEnableOption "starting a local Gamescope session at boot" // {
+      default = true;
+    };
     user = lib.mkOption {
       type = lib.types.str;
       description = "Local user running the Steam session.";
@@ -74,8 +77,8 @@ in
       devices.steamdeck.enable = lib.mkDefault false;
       steam = {
         enable = true;
-        autoStart = true;
-        inherit (cfg) user desktopSession;
+        inherit (cfg) autoStart user;
+        desktopSession = lib.mkIf cfg.autoStart cfg.desktopSession;
       };
       steamos = {
         enableHdmiCecIntegration = lib.mkDefault false;
@@ -91,9 +94,11 @@ in
     programs.hyprland.enable = lib.mkIf (cfg.desktopSession == "hyprland") (lib.mkDefault true);
     users.users.${cfg.user}.openssh.authorizedKeys.keys = lib.mkIf cfg.homeAssistant.enable allowedKeys;
 
-    systemd.services.display-manager.serviceConfig.ExecStartPre = lib.mkForce [
-      "${pkgs.coreutils}/bin/rm -f /etc/sddm.conf.d/zzt-steamos-temp-login.conf"
-      "${pkgs.coreutils}/bin/rm -f /etc/sddm.conf.d/zzt-holo-temp-login.conf"
-    ];
+    systemd.services = lib.mkIf cfg.autoStart {
+      display-manager.serviceConfig.ExecStartPre = lib.mkForce [
+        "${pkgs.coreutils}/bin/rm -f /etc/sddm.conf.d/zzt-steamos-temp-login.conf"
+        "${pkgs.coreutils}/bin/rm -f /etc/sddm.conf.d/zzt-holo-temp-login.conf"
+      ];
+    };
   };
 }

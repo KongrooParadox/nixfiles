@@ -19,10 +19,15 @@ to authorize a different same-site controller, or disable
 
 ## Mjolnir PyroWave
 
-Use Nightjar on Njord and add `192.168.2.25:37989`. Select PyroWave
-and test **Vulkan Cube** at 1920×1200, 30 FPS before launching **Steam
-(isolated)**. The separate `pyrowave` profile needs its own Steam sign-in.
-Check that downloads are paused. Sunshine's Desktop session remains available.
+On Njord, connect Nightjar to `192.168.2.25:37989` with PyroWave at
+1920×1080, 30 FPS. Launch **Steam** for the existing `ops` library or
+**PengVIn Benchmark** for a Tour with disposable saves. The Tour needs the
+`7952987A` profile under `~/.local/state/PengVIn/tour-saves`.
+
+Mjolnir starts Moonshine without a display manager or Sunshine. Opening a
+stream starts Ferriscope. Disconnect to resume the same Steam session later;
+quit the session in Nightjar to release Steam and the compositor. Downloads
+start paused.
 
 For pairing, forward the local-only control panel from Njord:
 
@@ -43,9 +48,9 @@ Hosts accepting Tailscale routes prefer main-table routes at least as
 specific as a known site subnet. An unrelated network using the same
 subnet can therefore win while travelling. Check the route before connecting.
 
-Stop `moonshine@ops.service` to end Moonshine sessions. Switch back to the
-previous NixOS generation to remove the service and its firewall rules.
-Keep `~ops/.local/share/moonshine/profiles/pyrowave` for local game saves.
+Quit the session before rolling back. Generation 63 restores Gamescope,
+Sunshine and **Steam (isolated)**. It retains Moonshine and its firewall
+rules. Keep `~ops/.local/share/moonshine/profiles/pyrowave` for local saves.
 
 ## Home Assistant
 
