@@ -44,3 +44,34 @@ nix build .#nixosConfigurations.iso-arm.config.system.build.isoImage |& nom
 nix build .#nixosConfigurations.oci-arm.config.system.build.OCIImage |& nom
 ```
 
+## IPv4 allocations
+
+Managed hosts in `facts/machines.nix` and unmanaged hosts in `facts/sites.nix`
+accept the same `ipv4` field. Keep `ipv4 = "192.168.2.1";` for a single
+address. For multiple addresses, name each allocation and mark one primary:
+
+```nix
+{
+  ipv4 = {
+    ethernet = {
+      address = "192.168.2.52";
+      primary = true;
+      dhcpReservation = true;
+    };
+    wifi = {
+      address = "192.168.2.54";
+      dhcpReservation = true;
+    };
+  };
+}
+```
+
+For Njord, the encrypted `oujda-dhcp-macs` entries must use `njord-ethernet`
+and `njord-wifi`. Scalar reservations still use the host name. The DHCP
+renderer checks private identities at activation, outside the Nix store.
+
+`helpers.ipv4AddressOf` returns the primary address. `ipv4AddressesOf`
+returns all addresses, and `ipv4AddressFor` takes an allocation name as
+its third argument. DNS publishes both addresses for `njord`, even when
+one interface is disconnected. Use `njord-ethernet` or `njord-wifi` when
+a client needs a particular interface. DNS answer order isn't guaranteed.

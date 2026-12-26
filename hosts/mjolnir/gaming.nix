@@ -96,10 +96,7 @@
     # Only direct traffic from Njord: Vili source-NATs subnet-routed clients.
     networking.firewall.extraCommands =
       let
-        clients = map (helpers.ipv4AddressOf site) [
-          "njord"
-          "njord-wifi"
-        ];
+        clients = helpers.ipv4AddressesOf site "njord";
       in
       lib.concatMapStrings (client: ''
         iptables -w -A nixos-fw -i enp4s0 -s ${client}/32 -p tcp -m multiport --dports 37984,37989,38010 -j nixos-fw-accept

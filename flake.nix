@@ -108,7 +108,6 @@
           siteCfg = helpers.siteCfgOf site;
           sambaIp = facts.sambaIps.${site};
           gateway = helpers.ipv4AddressOf site "box";
-          # machineIp = helpers.ipv4AddressOf site name;
           nameservers = helpers.nameserversIpv4AddressOf site;
           zone = helpers.zoneOf site;
         in
@@ -127,8 +126,8 @@
               zone
               ;
             inherit (siteCfg) dns subnet workgroup;
+            ipv4 = helpers.ipv4AddressOf site name;
             inherit (facts.managedHosts.${name})
-              ipv4
               isLinux
               isUnstable
               stateVersion
@@ -240,6 +239,7 @@
             ) piHostConfigs;
             pkgs.runCommand "check-pi-cluster-network" { } "touch $out";
           dhcp-facts =
+            assert import ./tests/ipv4.nix { inherit lib helpers; };
             assert helpers.dhcpReservationsOf "pernes" == [ ];
             assert lib.all (reservation: builtins.elem reservation (helpers.staticIpv4AddressesOf "oujda")) (
               helpers.dhcpReservationsOf "oujda"
@@ -278,7 +278,38 @@
             ];
             assert !(lib.any (reservation: reservation.name == "k8s") (helpers.dhcpReservationsOf "oujda"));
             assert helpers.ipv4AddressOf "oujda" "k8s" == "192.168.2.40";
-            pkgs.runCommand "check-dhcp-facts" { } "touch $out";
+            pkgs.runCommand "check-dhcp-facts"
+              {
+                inventory = pkgs.writeText "addresses.json" (
+                  builtins.toJSON (
+                    lib.mapAttrs (site: cfg: {
+                      inherit (cfg) subnet;
+                      range = cfg.dhcp.range or null;
+                      addresses = helpers.staticIpv4AddressesOf site;
+                    }) facts.sites
+                  )
+                );
+              }
+              ''
+                ${pkgs.python3}/bin/python - "$inventory" <<'PY'
+                import ipaddress
+                import json
+                import sys
+
+                with open(sys.argv[1]) as source:
+                    sites = json.load(source)
+                for site, config in sites.items():
+                    network = ipaddress.IPv4Network(config["subnet"])
+                    pool = config["range"]
+                    for allocation in config["addresses"]:
+                        address = ipaddress.IPv4Address(allocation["ipv4"])
+                        if not network.network_address < address < network.broadcast_address:
+                            sys.exit(f"{site}: {allocation} outside usable addresses in {network}")
+                        if pool and ipaddress.IPv4Address(pool["start"]) <= address <= ipaddress.IPv4Address(pool["end"]):
+                            sys.exit(f"{site}: {allocation} overlaps DHCP pool")
+                PY
+                touch "$out"
+              '';
           dhcp-reservations =
             pkgs.runCommand "check-dhcp-reservations"
               {
@@ -290,6 +321,34 @@
                 cp ${./modules/nixos/dhcp-server/dhcp-reservations.py} modules/nixos/dhcp-server/dhcp-reservations.py
                 python3 -m unittest discover -s tests -v
                 touch $out
+              '';
+          blocky-allocations =
+            pkgs.runCommand "check-blocky-allocations"
+              {
+                nativeBuildInputs = [
+                  inputs.nixpkgs-stable.legacyPackages.${system}.blocky
+                  pkgs.dig
+                ];
+                config = pkgs.writeText "blocky.json" (
+                  builtins.toJSON {
+                    ports.dns = "127.0.0.1:15354";
+                    upstreams.groups.default = [ "127.0.0.1:15355" ];
+                    customDNS.zone = helpers.zoneOf "oujda";
+                  }
+                );
+              }
+              ''
+                blocky --config "$config" &
+                pid=$!
+                trap 'kill "$pid" 2>/dev/null || true' EXIT
+                for attempt in {1..50}; do
+                  if dig @127.0.0.1 -p 15354 +short +tries=1 +time=1 njord.oujda.kongroo.ovh A > answers; then
+                    break
+                  fi
+                  sleep 0.1
+                done
+                diff -u <(printf '%s\n' 192.168.2.52 192.168.2.54) <(sort answers)
+                touch "$out"
               '';
           zones = pkgs.runCommand "check-zones" { nativeBuildInputs = [ pkgs.bind ]; } ''
             ${lib.concatStrings (

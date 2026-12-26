@@ -153,8 +153,17 @@ builtins.mapAttrs (_: machineCfg: defaults // machineCfg) {
     stateVersion = "24.05";
   };
   njord = {
-    dhcpReservation = true;
-    ipv4 = "192.168.2.52";
+    ipv4 = {
+      ethernet = {
+        address = "192.168.2.52";
+        primary = true;
+        dhcpReservation = true;
+      };
+      wifi = {
+        address = "192.168.2.54";
+        dhcpReservation = true;
+      };
+    };
     isUnstable = true;
     stateVersion = "24.11";
     users = [ "robot" ];
