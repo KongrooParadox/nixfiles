@@ -1,7 +1,7 @@
 # Host metrics: Skynet Prometheus + Grafana
 
 Node exporter exposes a Prometheus pull endpoint, it does **not** send metrics
-to Grafana. Each persistent NixOS/macOS host gets node exporter; the existing
+to Grafana. Persistent hosts normally run node exporter; the existing
 Kubernetes monitoring stack on Skynet should scrape the generated job and
 Grafana should query that Prometheus datasource. The `k8s` site alias is the
 cluster/API VIP, not a Prometheus remote-write endpoint or scrape source.
@@ -14,7 +14,8 @@ Do not add a second Prometheus/Grafana installation.
 ## Host settings
 
 The common `kp.monitoring.nodeExporter.enable` option defaults to true,
-including `isSmall` machines. Set it false to remove the service and its
+including `isSmall` machines, except for the three staged Skynet nodes.
+Set it false to remove the service and its
 scrape target, e.g. in a constrained host's module:
 
 ```nix
@@ -30,7 +31,7 @@ before central scraping; the exporter can be disabled independently.
 The per-host options are:
 
 - `listenAddress`: defaults to the primary site allocation, or loopback
-  where none exists. Exact private IPv4 only; never wildcard/public.
+  where none exists or Darwin ACL approval is absent. Exact private IPv4 only.
   On multi-homed hosts the primary allocation is used, so a Wi-Fi-only or
   roaming host may be temporarily down. Override with a verified stable
   private/Tailscale address if appropriate.
@@ -44,11 +45,14 @@ The per-host options are:
   If a cross-site route is SNATed by a subnet router, explicitly add the
   observed private egress IP as /32 after verifying the route and its
   ACLs; do not broadly open the site's LAN or public Internet.
-- macOS uses an unprivileged launchd daemon bound to the exact private
-  address. Linux's source allowlist does not apply on macOS; the existing
-  private LAN/firewall is the security boundary. Use an owner-approved
-  scoped firewall policy or keep it loopback-only if this LAN is not
-  trusted. No system-wide macOS packet-filter policy is altered here.
+- macOS runs an unprivileged launchd daemon on `127.0.0.1:9100` by
+  default and omits it from inventory. Before setting
+  `kp.monitoring.nodeExporter.darwinNetworkAclApproved = true;` in a Mac's
+  host module, obtain owner approval and verify an enforced network ACL
+  limits TCP 9100 on its stable private address to the observed Prometheus
+  sources, including protection from same-LAN clients. This flag selects
+  the primary allocation by default. It installs no ACL or packet-filter
+  rules. Keep loopback if any path bypasses the ACL.
 
 The eventual kernel/journal log pipeline is independent. This module
 does not collect logs, game FPS or Vulkan memory budgets; it provides
@@ -78,11 +82,46 @@ Stop if the host address differs from the inventory, the firewall is not
 active, or the candidate is missing the expected service. The fixtures
 do not change or probe a live machine.
 
+## Stage the Skynet cutover
+
+`facts/monitoring.nix` sets `skynetExportersEnabled = false;` by default.
+This keeps all three Pi services, firewall openings and targets absent.
+A per-host `enable = true` fails evaluation while the gate is closed.
+
+1. Record the disabled revision for rollback. Prepare a separate reviewed
+   revision changing `skynetExportersEnabled = true;` in that file. Keep it
+   out of automatic activation. Use **that same approved revision** for the
+   fixture builds above, inventory generation below, all three NixOS builds
+   and the eventual switches. Generate and test the enabled job before
+   stopping the old exporter. Check `kubectl get nodes -o name` against the
+   configured kubelet hostname overrides `pi1`, `pi2`, `pi3`; stop on drift.
+2. Check the generated job before handing it to the cluster operator:
+
+   ```bash
+   jq -e '[.[].static_configs[].labels | select(has("node") or has("cluster"))]
+     | (map(.instance) | sort) == ["pi1","pi2","pi3"]
+       and all(.[]; .node == .instance and .cluster == "skynet"
+         and .site == "oujda" and .os == "linux")' "$work/nixfiles-node-scrape-config.json"
+   ```
+
+3. During the approved window, retire the old Pi scrape and DaemonSet,
+   verify port 9100 is free on every Pi, then switch the three hosts to
+   the enabled revision. Verify listeners and reachability before installing
+   the generated job. Confirm exactly one healthy scrape per Pi.
+4. Keep the enabled inventory and job reference in place for rollback
+   checks. Infrastructure validation requires all three Pi targets. Switch
+   all three Pis back to the recorded disabled revision and verify TCP port
+   9100 is free on each Pi. Only then follow the infrastructure runbook's
+   cluster rollback procedure to remove the job reference and restore the
+   DaemonSet and its scrape. Verify all three original targets are up.
+
 ## Generate the central scrape job
 
 The flake derives this from **final** NixOS and Darwin module options,
 not a duplicate host list. Disabled or null-scrape-address hosts are omitted.
 Each target has a stable instance (host name), site and OS label.
+Only Skynet's three Linux members in Oujda also carry `node=<instance>`
+and `cluster="skynet"`.
 The scrape pool is named `nixfiles-nodes`. Fixed relabeling adds
 `exporter_source="nixfiles"` to every target and gives Linux series
 `job="node-exporter"` for compatibility with existing Linux node rules;
@@ -177,6 +216,11 @@ On the Mac, after an approved Darwin switch:
 sudo launchctl print system/org.nixos.kp-node-exporter
 sudo lsof -nP -iTCP:9100 -sTCP:LISTEN
 ```
+
+Expect only loopback by default. After opt-in, verify the exact approved
+listener and successful `/metrics` access from Prometheus. Confirm access
+fails from unauthorized routed and same-LAN sources. If either succeeds,
+revert the flag, switch back to loopback and remove the target from inventory.
 
 From the actual Prometheus pod or its verified egress context, probe the
 same private URL and confirm the target becomes `UP` in the Prometheus
