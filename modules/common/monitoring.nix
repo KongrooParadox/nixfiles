@@ -2,6 +2,7 @@
   config,
   helpers,
   host,
+  isLinux,
   lib,
   site,
   ...
@@ -9,6 +10,9 @@
 let
   cfg = config.kp.monitoring.nodeExporter;
   monitoring = import ../../facts/monitoring.nix { inherit lib; };
+  staged =
+    monitoring.isSkynetNode host { inherit site isLinux; } && !monitoring.skynetExportersEnabled;
+  remoteAllowed = isLinux || cfg.darwinNetworkAclApproved;
   allocations = helpers.ipv4AllocationsOf site host;
   primaryAddress = if allocations == { } then "127.0.0.1" else helpers.ipv4AddressOf site host;
   nodeCidrs = map (
@@ -21,19 +25,37 @@ in
   options.kp.monitoring.nodeExporter = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
-      description = "Enable node exporter for persistent hosts; small hosts may opt in or out independently.";
+      default = !staged;
+      apply =
+        enabled:
+        if enabled && staged then
+          throw "Enable skynetExportersEnabled in facts/monitoring.nix before activating Skynet node exporters."
+        else
+          enabled;
+      description = "Enable node exporter on persistent hosts, subject to the Skynet cutover gate.";
     };
 
     listenAddress = lib.mkOption {
       type = addressType;
-      default = primaryAddress;
-      description = "Exact private IPv4 listener, never a wildcard. Hosts without an allocation default to loopback.";
+      default = if remoteAllowed then primaryAddress else "127.0.0.1";
+      apply =
+        address:
+        if address != "127.0.0.1" && !remoteAllowed then
+          throw "A remote Darwin node exporter listener requires darwinNetworkAclApproved."
+        else
+          address;
+      description = "Exact private IPv4 listener. Defaults to loopback without an allocation or Darwin ACL approval.";
     };
 
     scrapeAddress = lib.mkOption {
       type = lib.types.nullOr (lib.types.addCheck addressType (address: address != "127.0.0.1"));
       default = if cfg.listenAddress == "127.0.0.1" then null else cfg.listenAddress;
+      apply =
+        address:
+        if address != null && cfg.listenAddress == "127.0.0.1" then
+          throw "Node exporter with a loopback-only listener cannot be a remote scrape target."
+        else
+          address;
       description = "Private endpoint used by Skynet Prometheus. Null excludes this host from the generated inventory.";
     };
 
@@ -53,11 +75,8 @@ in
     };
   };
 
+  # Force scrape validation during a host build even without generating inventory.
   config.assertions = lib.mkIf cfg.enable [
-    {
-      assertion = cfg.scrapeAddress != "127.0.0.1";
-      message = "Node exporter loopback must not be registered as a remote scrape target.";
-    }
     {
       assertion = cfg.listenAddress != "127.0.0.1" || cfg.scrapeAddress == null;
       message = "Node exporter with a loopback-only listener cannot be a remote scrape target.";

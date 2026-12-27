@@ -8,6 +8,9 @@ let
   cfg = config.kp.monitoring.nodeExporter;
 in
 {
+  options.kp.monitoring.nodeExporter.darwinNetworkAclApproved =
+    lib.mkEnableOption "remote node exporter access after verifying the host's approved network ACL";
+
   config = lib.mkIf cfg.enable {
     # NixOS's systemd exporter module is not available on Darwin. Avoid
     # a wildcard bind; the existing private LAN and its firewall are the

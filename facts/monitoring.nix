@@ -30,6 +30,14 @@ let
       else
         null;
   privateAddress = address: privatePrefix address != null;
+  clusterSite = "oujda";
+  clusterNodes = [
+    "pi1"
+    "pi2"
+    "pi3"
+  ];
+  isSkynetNode =
+    name: machine: machine.isLinux && machine.site == clusterSite && builtins.elem name clusterNodes;
   privateCidr =
     cidr:
     let
@@ -48,12 +56,9 @@ in
 
   # Prometheus runs in Skynet. The cluster API VIP is not a scrape source.
   # Flannel can SNAT off-cluster traffic to the egress node's LAN address.
-  clusterSite = "oujda";
-  clusterNodes = [
-    "pi1"
-    "pi2"
-    "pi3"
-  ];
+  inherit clusterSite clusterNodes isSkynetNode;
+  # Keep host port 9100 free for the DaemonSet until the approved cutover.
+  skynetExportersEnabled = false;
   clusterPodCidr = "10.240.0.0/16";
 
   mkTargets =
@@ -66,6 +71,10 @@ in
           instance = name;
           site = machines.${name}.site;
           os = if machines.${name}.isLinux then "linux" else "darwin";
+        }
+        // lib.optionalAttrs (isSkynetNode name machines.${name}) {
+          node = name;
+          cluster = "skynet";
         };
       }) active;
     in

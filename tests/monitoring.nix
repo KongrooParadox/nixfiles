@@ -41,6 +41,14 @@ let
     };
   };
   targets = monitoring.mkTargets { inherit machines exporters; };
+  labelsFor =
+    name: site: isLinux:
+    (builtins.head (
+      monitoring.mkTargets {
+        machines.${name} = { inherit site isLinux; };
+        exporters.${name} = exporters.alpha;
+      }
+    )).labels;
   duplicate = builtins.tryEval (
     builtins.deepSeq (monitoring.mkTargets {
       inherit machines;
@@ -50,6 +58,27 @@ let
     }) true
   );
 in
+assert lib.all
+  (
+    name:
+    labelsFor name "oujda" true == {
+      instance = name;
+      site = "oujda";
+      os = "linux";
+      node = name;
+      cluster = "skynet";
+    }
+  )
+  [
+    "pi1"
+    "pi2"
+    "pi3"
+  ];
+assert lib.all (labels: !(labels ? node || labels ? cluster)) [
+  (labelsFor "pi4" "oujda" true)
+  (labelsFor "pi1" "elsewhere" true)
+  (labelsFor "pi1" "oujda" false)
+];
 assert
   targets == [
     {
@@ -70,18 +99,19 @@ assert
     }
   ];
 assert (builtins.head (monitoring.mkScrapeConfig targets)).static_configs == targets;
-assert (builtins.head (monitoring.mkScrapeConfig targets)).relabel_configs == [
-  {
-    target_label = "exporter_source";
-    replacement = "nixfiles";
-  }
-  {
-    source_labels = [ "os" ];
-    regex = "linux";
-    target_label = "job";
-    replacement = "node-exporter";
-  }
-];
+assert
+  (builtins.head (monitoring.mkScrapeConfig targets)).relabel_configs == [
+    {
+      target_label = "exporter_source";
+      replacement = "nixfiles";
+    }
+    {
+      source_labels = [ "os" ];
+      regex = "linux";
+      target_label = "job";
+      replacement = "node-exporter";
+    }
+  ];
 assert !(duplicate.success);
 assert lib.all monitoring.privateAddress [
   "10.0.0.1"
