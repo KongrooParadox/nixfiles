@@ -224,11 +224,11 @@
     "big-files": {
       "flake": false,
       "locked": {
-        "lastModified": 1790209562,
-        "narHash": "sha256-CT3eKAuK0Fiv1EW8PENK9ZjE+G86vkDlhM3/lFtPlSY=",
+        "lastModified": 1798329987,
+        "narHash": "sha256-GdjohPQOT/EygWDCIgWyLTs7DIgQJml6KCZAQOCaEeI=",
         "owner": "KongrooParadox",
         "repo": "big-files",
-        "rev": "6ead0f89dcb0992ba4434bf812fcd8c2f0d37a3f",
+        "rev": "58e0ab2c25752b3f53c6880f005479e1dba7fb43",
         "type": "github"
       },
       "original": {

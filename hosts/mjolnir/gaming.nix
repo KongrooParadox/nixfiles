@@ -91,6 +91,7 @@
         application = [
           {
             title = "Vulkan Cube";
+            boxart = "${inputs.big-files}/boxart/vulkan-cube.png";
             command = [
               "${pkgs.vulkan-tools}/bin/vkcube"
               "--wsi"
@@ -99,10 +100,12 @@
           }
           {
             title = "PengVIn Benchmark";
+            boxart = "${inputs.big-files}/boxart/benchmark.png";
             command = [ "/run/current-system/sw/bin/pengvin-benchmark" ];
           }
           {
             title = "Steam";
+            boxart = "${inputs.big-files}/boxart/steam.png";
             steam_integration = true;
             command = [
               "/run/current-system/sw/bin/steam"
