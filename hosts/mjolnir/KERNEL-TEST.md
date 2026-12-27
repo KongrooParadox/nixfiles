@@ -127,7 +127,11 @@ candidate. If either is uncertain, clear the one-shot with
 `sudo bootctl set-oneshot ""` and stop. Save the verified entry IDs before rebooting. They are needed for rollback.
 Do not run this block unless both IDs and the default were verified above.
 
-```
+```bash
+(
+set -euo pipefail
+umask 077
+trap 'sudo bootctl set-oneshot "" || true; echo "STOP: failed to save pre-test records; verify one-shot cleared" >&2' ERR
 mkdir -p "$HOME/bc250-pr19"
 printf '%s\n' "$good" > "$HOME/bc250-pr19/good-system"
 printf '%s\n' "$candidate" > "$HOME/bc250-pr19/candidate-system"
@@ -135,8 +139,12 @@ printf '%s\n' "$good_id" > "$HOME/bc250-pr19/good-entry"
 printf '%s\n' "$candidate_id" > "$HOME/bc250-pr19/candidate-entry"
 uname -r > "$HOME/bc250-pr19/good-kernel"
 cat /proc/sys/kernel/random/boot_id > "$HOME/bc250-pr19/good-boot-id"
+# Reset only the current-attempt marker; retain all previous boot log directories.
+printf '%s\n' UNRECORDED > "$HOME/bc250-pr19/candidate-boot-id"
 sync
+trap - ERR
 sudo systemctl reboot
+)
 ```
 
 ## Hardware test: execute in this order
@@ -215,6 +223,15 @@ test "$(readlink -e /run/booted-system)" = "$candidate"
 test "$(readlink -e /run/current-system)" = "$candidate"
 test "$(readlink -e /nix/var/nix/profiles/system)" = "$good"
 test "$(readlink -e /nix/var/nix/profiles/system-profiles/mjolnir-kernel-test)" = "$candidate"
+# Save this exact boot only after verifying the booted and active closure.
+if test -s "$d/candidate-boot-id"; then
+    previous=$(cat "$d/candidate-boot-id")
+    if [ "$previous" != UNRECORDED ] && [ "$previous" != "$boot" ]; then
+        echo "FAIL: candidate rebooted unexpectedly; do not overwrite boot identity"
+        exit 1
+    fi
+fi
+printf '%s\n' "$boot" > "$d/candidate-boot-id"
 uname -r | tee "$logs/kernel"
 case "$(uname -r)" in
   7.3.8|7.3.8-*) ;;
@@ -514,7 +531,8 @@ baseline checks could finish. Run from Mjolnir's physical TTY/terminal:
 bash <<'BASH'
 set -Eeuo pipefail
 d="$HOME/bc250-pr19"
-logs="$d/$(cat /proc/sys/kernel/random/boot_id)"
+boot=$(cat /proc/sys/kernel/random/boot_id)
+logs="$d/$boot"
 mkdir -p "$logs"
 trap 'echo "BLOCKED automatic rollback: follow the boot-menu fallback below." >&2' ERR
 sudo -v
@@ -527,11 +545,24 @@ test -n "$booted"
 test -s "$d/good-system"
 test "$primary" = "$(cat "$d/good-system")"
 test -s "$d/good-entry"
-# Log collection is best effort; a logging error must not prevent rollback.
-timeout 20s sudo journalctl -k -b --no-pager > "$logs/kernel-final.log" ||
-    echo "WARN: kernel journal collection failed"
-timeout 20s sudo journalctl -b -u NetworkManager -u sshd --no-pager > "$logs/services-final.log" ||
-    echo "WARN: service journal collection failed"
+# Record the candidate boot if the baseline did not get that far and the
+# verified candidate is still running. This is best effort, not a rollback gate.
+# Never call a known-good current journal the candidate's final journal.
+if test -s "$d/candidate-system" && [ "$booted" != "$primary" ] &&
+   [ "$booted" = "$(cat "$d/candidate-system")" ]; then
+    previous=$(cat "$d/candidate-boot-id" 2>/dev/null || printf UNRECORDED)
+    case "$previous" in
+        UNRECORDED|"$boot")
+            printf '%s\n' "$boot" > "$d/candidate-boot-id" ||
+                echo "WARN: candidate boot ID could not be recorded" ;;
+        *)
+            echo "WARN: candidate boot identity changed unexpectedly"
+            printf '%s\n' AMBIGUOUS > "$d/candidate-boot-id" ||
+                echo "WARN: candidate boot ID could not be marked ambiguous" ;;
+    esac
+fi
+# Recover any persistent candidate journal only AFTER verifying rollback below.
+# Do not postpone recovery of the known-good system to collect logs.
 # Export ONLY the disposable pool if the smoke test left it imported.
 if test -s "$logs/zfs-pool"; then
     pool=$(cat "$logs/zfs-pool")
@@ -660,7 +691,62 @@ activate or rebuild another generation.
 
 ## Evidence for issue #3
 
-On the restored system, list the produced evidence:
+On the restored system, **after the rollback checks above pass**, recover
+the candidate's persisted journal. Mjolnir requests persistent journaling,
+but an early boot failure or hard hang can occur before disk flush. Never
+use relative boot selection (`-1` may refer to the wrong boot). An absent,
+ambiguous or empty candidate journal is missing evidence, not a pass.
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+umask 077
+d="$HOME/bc250-pr19"
+good=$(cat "$d/good-system")
+test "$(readlink -e /run/booted-system)" = "$good"
+test "$(readlink -e /run/current-system)" = "$good"
+test "$(uname -r)" = "$(cat "$d/good-kernel")"
+current=$(cat /proc/sys/kernel/random/boot_id)
+recovered=$(mktemp -d "$d/recovery-$current.XXXXXXXX")
+status="$recovered/journal-status.txt"
+if ! timeout 20s sudo journalctl --list-boots --no-pager > "$recovered/boots.log"; then
+    printf '%s\n' "UNAVAILABLE: failed to list journal boots" | tee "$status"
+    exit 0
+fi
+candidate_boot=$(cat "$d/candidate-boot-id" 2>/dev/null || printf UNRECORDED)
+good_boot=$(cat "$d/good-boot-id" 2>/dev/null || printf UNRECORDED)
+if ! [[ "$candidate_boot" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] ||
+   [ "${candidate_boot,,}" = "${current,,}" ] || [ "${candidate_boot,,}" = "${good_boot,,}" ]; then
+    printf '%s\n' "UNAVAILABLE: no unambiguous verified candidate boot ID" | tee "$status"
+    exit 0
+fi
+# journalctl --list-boots prints IDs without dashes.
+id=${candidate_boot//-/}
+id=${id,,}
+if ! awk -v id="$id" '$2 == id {n++} END {exit n != 1}' "$recovered/boots.log"; then
+    printf '%s\n' "UNAVAILABLE: candidate boot ID not uniquely present in persisted journal" | tee "$status"
+    exit 0
+fi
+printf 'Verified candidate boot: %s\n' "$candidate_boot" > "$status"
+if timeout 30s sudo journalctl -k --boot="$id" --output=short-monotonic --no-pager > "$recovered/kernel-candidate.log" &&
+   grep -Eq '^\[[[:space:]]*[0-9]' "$recovered/kernel-candidate.log"; then
+    echo "RECOVERED: candidate kernel journal" | tee -a "$status"
+else
+    echo "UNAVAILABLE or PARTIAL: candidate kernel journal" | tee -a "$status"
+fi
+if timeout 30s sudo journalctl --boot="$id" -u NetworkManager -u sshd --output=short-monotonic --no-pager > "$recovered/services-candidate.log" &&
+   grep -Eq '^\[[[:space:]]*[0-9]' "$recovered/services-candidate.log"; then
+    echo "RECOVERED: candidate NetworkManager/sshd journal" | tee -a "$status"
+else
+    echo "UNAVAILABLE or PARTIAL: candidate service journal" | tee -a "$status"
+fi
+printf 'Candidate evidence: %s\n' "$recovered"
+BASH
+```
+
+This recovery step is read-only with respect to the system and does not
+change the already verified rollback result. Any partially collected
+files remain local for diagnosis. Review the status and list all evidence:
 
 ```bash
 find "$HOME/bc250-pr19" -maxdepth 2 -type f -print | sort
