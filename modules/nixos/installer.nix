@@ -15,4 +15,5 @@
   networking.hostId = "dae522e3";
 
   kp.home-manager.enable = true;
+  kp.monitoring.nodeExporter.enable = false;
 }

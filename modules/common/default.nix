@@ -8,6 +8,7 @@
   imports = [
     ./fonts.nix
     ./home-manager.nix
+    ./monitoring.nix
     ./sops.nix
     ./stylix.nix
   ];

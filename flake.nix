@@ -93,6 +93,7 @@
       factsModule = import ./facts { inherit lib; };
       facts = factsModule.facts;
       helpers = factsModule.helpers;
+      monitoring = import ./facts/monitoring.nix { inherit lib; };
       mkHost =
         name:
         let
@@ -151,6 +152,27 @@
     {
       nixosConfigurations = buildAll facts.nixosHosts;
       darwinConfigurations = buildAll facts.darwinHosts;
+
+      # Derive the central scrape job from the final host options, not from a
+      # second hand-maintained list. Keep actual target data out of git.
+      monitoring =
+        let
+          configs = lib.genAttrs (builtins.attrNames facts.managedHosts) (
+            name:
+            if facts.managedHosts.${name}.isLinux then
+              self.nixosConfigurations.${name}.config.kp.monitoring.nodeExporter
+            else
+              self.darwinConfigurations.${name}.config.kp.monitoring.nodeExporter
+          );
+          targets = monitoring.mkTargets {
+            machines = facts.managedHosts;
+            exporters = configs;
+          };
+        in
+        {
+          nodeExporterTargets = targets;
+          nodeExporterScrapeConfig = monitoring.mkScrapeConfig targets;
+        };
 
       checks = forAllSystems (
         system:
@@ -211,7 +233,7 @@
             assert lib.all (
               cfg:
               cfg.cluster.enable
-              && cfg.cluster.podCidr == "10.240.0.0/16"
+              && cfg.cluster.podCidr == monitoring.clusterPodCidr
               && cfg.cluster.serviceCidr == "10.241.0.0/16"
               && cfg.cluster.nodes.${cfg.networking.hostName}.interface == "end0"
               && cfg.cluster.secrets.provider == "agenix"
@@ -238,6 +260,24 @@
               && (cfg.networking.hostName != "pi1" -> !builtins.hasAttr "nix-oci" cfg.systemd.services)
             ) piHostConfigs;
             pkgs.runCommand "check-pi-cluster-network" { } "touch $out";
+          monitoring-fixtures =
+            assert import ./tests/monitoring.nix { inherit lib monitoring; };
+            assert import ./tests/monitoring-module.nix {
+              inherit lib system;
+              inherit (nixpkgs-unstable.lib) nixosSystem;
+            };
+            assert import ./tests/monitoring-module.nix {
+              inherit lib system;
+              inherit (inputs.nixpkgs-stable.lib) nixosSystem;
+            };
+            assert import ./tests/monitoring-module.nix {
+              inherit lib system;
+              inherit (inputs.nixpkgs-unstable-small.lib) nixosSystem;
+            };
+            assert import ./tests/monitoring-darwin.nix {
+              inherit (nix-darwin.lib) darwinSystem;
+            };
+            pkgs.runCommand "check-node-exporter-monitoring" { } "touch $out";
           dhcp-facts =
             assert import ./tests/ipv4.nix { inherit lib helpers; };
             assert helpers.dhcpReservationsOf "pernes" == [ ];

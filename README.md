@@ -75,3 +75,9 @@ returns all addresses, and `ipv4AddressFor` takes an allocation name as
 its third argument. DNS publishes both addresses for `njord`, even when
 one interface is disconnected. Use `njord-ethernet` or `njord-wifi` when
 a client needs a particular interface. DNS answer order isn't guaranteed.
+
+## Homelab monitoring
+
+See [host node metrics](docs/node-exporter.md) for per-host opt-out,
+private node-exporter listeners, the generated Skynet Prometheus scrape job,
+and rollout checks. Grafana uses the Kubernetes Prometheus datasource.

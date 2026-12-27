@@ -9,6 +9,7 @@
     "${self}/modules/common"
     ./desktop.nix
     ./impermanence.nix
+    ./monitoring.nix
     ./system.nix
   ];
 

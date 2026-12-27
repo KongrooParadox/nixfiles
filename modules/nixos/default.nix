@@ -21,6 +21,7 @@
     ./kids.nix
     ./llm.nix
     ./media-player.nix
+    ./monitoring.nix
     ./networking.nix
     ./nextcloud.nix
     ./podman.nix
