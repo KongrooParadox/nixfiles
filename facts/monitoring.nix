@@ -38,6 +38,36 @@ let
   ];
   isSkynetNode =
     name: machine: machine.isLinux && machine.site == clusterSite && builtins.elem name clusterNodes;
+  intermittent = lib.genAttrs [ "njord" "baldur" "lordi" ] (_: {
+    availability = "intermittent";
+  });
+  maintenance =
+    lib.genAttrs
+      [
+        "asgard"
+        "elnuevo-1"
+        "elnuevo-2"
+        "frigg"
+        "heimdall"
+        "midgard"
+        "yggdrasil"
+      ]
+      (_: {
+        maintenanceUntil = "2027-01-05T00:00:00Z";
+      });
+  managedHosts = (import ./default.nix { inherit lib; }).facts.managedHosts;
+  policy = intermittent // maintenance;
+  policyLabels =
+    {
+      availability ? "always",
+      maintenanceUntil ? null,
+    }:
+    assert builtins.elem availability [
+      "always"
+      "intermittent"
+    ];
+    lib.optionalAttrs (availability != "always") { inherit availability; }
+    // lib.optionalAttrs (maintenanceUntil != null) { maintenance_until = maintenanceUntil; };
   privateCidr =
     cidr:
     let
@@ -72,12 +102,17 @@ in
           site = machines.${name}.site;
           os = if machines.${name}.isLinux then "linux" else "darwin";
         }
+        // policyLabels (policy.${name} or { })
         // lib.optionalAttrs (isSkynetNode name machines.${name}) {
           node = name;
           cluster = "skynet";
         };
       }) active;
     in
+    assert builtins.intersectAttrs intermittent maintenance == { };
+    assert lib.all (name: builtins.hasAttr name managedHosts && !(builtins.elem name clusterNodes)) (
+      builtins.attrNames policy
+    );
     assert lib.all (
       cfg: privateAddress cfg.scrapeAddress && cfg.scrapeAddress != "127.0.0.1" && cfg.port > 0
     ) (builtins.attrValues active);

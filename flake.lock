@@ -876,11 +876,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798420549,
-        "narHash": "sha256-GXg5vG2j4rAsavurjGebdmDFvByG9EAFjB8E5dDRXzo=",
+        "lastModified": 1798460454,
+        "narHash": "sha256-ApJWVrVWJbUeOOrFtEpXsUFUmF/5cQZTTmfDcTUoE/s=",
         "ref": "main",
-        "rev": "55a469e67ec81d97d8c6e59f670bcebe52b7b78f",
-        "revCount": 40,
+        "rev": "0190b73ef8f0aa57a15cd9e5703cfdfd24d81d0b",
+        "revCount": 42,
         "type": "git",
         "url": "ssh://git@gitlab.com/mirai-gadget-laboratory/k8s-nix/k8s-nix-infra.git"
       },

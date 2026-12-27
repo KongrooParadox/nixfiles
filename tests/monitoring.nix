@@ -57,7 +57,32 @@ let
       };
     }) true
   );
+  policyFor =
+    name:
+    builtins.intersectAttrs {
+      availability = null;
+      maintenance_until = null;
+    } (labelsFor name "test" true);
 in
+assert lib.all (name: policyFor name == { availability = "intermittent"; }) [
+  "njord"
+  "baldur"
+  "lordi"
+];
+assert lib.all (name: policyFor name == { maintenance_until = "2027-01-05T00:00:00Z"; }) [
+  "asgard"
+  "elnuevo-1"
+  "elnuevo-2"
+  "frigg"
+  "heimdall"
+  "midgard"
+  "yggdrasil"
+];
+assert lib.all (name: policyFor name == { }) [
+  "vili"
+  "mjolnir"
+  "future-host"
+];
 assert lib.all
   (
     name:
