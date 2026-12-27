@@ -18,6 +18,8 @@ in
   config = {
     boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor kernelForNixos);
     mjolnir.virtualDisplay.enable = false;
+    # Keep host-monitoring workload out of the isolated acceptance boot.
+    kp.monitoring.nodeExporter.enable = lib.mkForce false;
     boot.kernelModules = [ "nct6687" ];
     # The LLM children inherit the parent and would build unrelated test systems.
     specialisation = lib.mkForce { };
@@ -55,10 +57,11 @@ in
           && !config.hardware.bc250.features.smuPatch.enable
           && config.hardware.bc250.features.vramSplit == null
           && !config.hardware.bc250-amdgpu.enable
+          && !config.kp.monitoring.nodeExporter.enable
           && !(lib.any (
             module: builtins.elem (module.pname or "") [ "bc250-amdgpu" "nct6687d" ]
           ) config.boot.extraModulePackages);
-        message = "Mjolnir kernel test must use the pinned kernel unchanged, in-tree AMDGPU/nct6687, and no CMOS writes or legacy driver modules.";
+        message = "Mjolnir kernel test must use the pinned kernel unchanged, in-tree AMDGPU/nct6687, and no CMOS writes, legacy driver modules or node exporter.";
       }
     ];
   };
