@@ -29,6 +29,8 @@ in
     };
     kp.gaming.sunshine.enable = lib.mkForce false;
     services.moonshine.enable = lib.mkForce false;
+    # Keep host-monitoring workload out of the isolated acceptance boot.
+    kp.monitoring.nodeExporter.enable = lib.mkForce false;
     boot.kernelModules = [ "nct6687" ];
     # Package the module without enabling ZFS mounts, imports, or root support.
     boot.extraModulePackages = [ zfsModule ];
@@ -63,9 +65,7 @@ in
         message = "Mjolnir kernel test must boot to a TTY without Steam autostart, Sunshine or Moonshine.";
       }
       {
-        assertion = lib.any (
-          module: module.drvPath == zfsModule.drvPath
-        ) config.boot.extraModulePackages;
+        assertion = lib.any (module: module.drvPath == zfsModule.drvPath) config.boot.extraModulePackages;
         message = "Mjolnir kernel test must include OpenZFS built for the candidate kernel.";
       }
       {
@@ -85,10 +85,15 @@ in
           && config.hardware.bc250.features.vramSplit == null
           && !config.hardware.bc250-amdgpu.enable
           && !config.hardware.bc250-mesa.enable
+          && !config.kp.monitoring.nodeExporter.enable
           && !(lib.any (
-            module: builtins.elem (module.pname or "") [ "bc250-amdgpu" "nct6687d" ]
+            module:
+            builtins.elem (module.pname or "") [
+              "bc250-amdgpu"
+              "nct6687d"
+            ]
           ) config.boot.extraModulePackages);
-        message = "Mjolnir kernel test must use the pinned kernel unchanged, in-tree AMDGPU/nct6687, and no CMOS writes or legacy driver modules.";
+        message = "Mjolnir kernel test must use the pinned kernel unchanged, in-tree AMDGPU/nct6687, and no CMOS writes, legacy driver modules or node exporter.";
       }
     ];
   };
