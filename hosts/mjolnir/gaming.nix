@@ -10,6 +10,7 @@
 {
   disabledModules = [ "services/networking/moonshine.nix" ];
   imports = [
+    ./pengvin-metrics.nix
     inputs.port-testbench.nixosModules.default
     inputs.moonshine.nixosModules.default
   ];
