@@ -67,6 +67,14 @@ in
     inputs.k8s-nix-infra.nixosModules.stackedTopology
     inputs.nixos-hardware.nixosModules.raspberry-pi-4
   ]
+  ++ lib.optional (
+    !sdImageEnable
+    && builtins.elem host [
+      "pi1"
+      "pi2"
+      "pi3"
+    ]
+  ) ./longhorn.nix
   ++ lib.optional sdImageEnable (modulesPath + "/installer/sd-card/sd-image-aarch64.nix")
   ++ lib.optional sdImageEnable {
     sdImage = {
