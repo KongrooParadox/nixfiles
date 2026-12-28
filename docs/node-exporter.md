@@ -14,7 +14,8 @@ Do not add a second Prometheus/Grafana installation.
 ## Host settings
 
 The common `kp.monitoring.nodeExporter.enable` option defaults to true,
-including `isSmall` machines, except for the three staged Skynet nodes.
+including `isSmall` machines and all three Skynet Pis with the current
+`skynetExportersEnabled = true;` setting in `facts/monitoring.nix`.
 Set it false to remove the service and its
 scrape target, e.g. in a constrained host's module:
 
@@ -82,17 +83,21 @@ Stop if the host address differs from the inventory, the firewall is not
 active, or the candidate is missing the expected service. The fixtures
 do not change or probe a live machine.
 
-## Stage the Skynet cutover
+## Skynet cutover and rollback
 
-`facts/monitoring.nix` sets `skynetExportersEnabled = false;` by default.
-This keeps all three Pi services, firewall openings and targets absent.
+The current configuration enables native exporters on `pi1`, `pi2` and
+`pi3` and includes them in the scrape job. Skynet defaults to external
+exporters. Check live port ownership before activation using
+`k8s-nix-infra/docs/node-exporters.md`.
+
+For a first cutover from the chart DaemonSet, keep the Pis on a reviewed
+revision with `skynetExportersEnabled = false;` while the chart owns port
+9100. This omits the native services, firewall openings and Pi targets.
 A per-host `enable = true` fails evaluation while the gate is closed.
 
-1. Record the disabled revision for rollback. Prepare a separate reviewed
-   revision changing `skynetExportersEnabled = true;` in that file. Keep it
-   out of automatic activation. Use **that same approved revision** for the
-   fixture builds above, inventory generation below, all three NixOS builds
-   and the eventual switches. Generate and test the enabled job before
+1. Keep the enabled revision out of automatic activation. Use the same
+   approved revision for fixtures, inventory generation, all three NixOS
+   builds and the eventual switches. Generate and test the enabled job before
    stopping the old exporter. Check `kubectl get nodes -o name` against the
    configured kubelet hostname overrides `pi1`, `pi2`, `pi3`; stop on drift.
 2. Check the generated job before handing it to the cluster operator:
@@ -105,15 +110,18 @@ A per-host `enable = true` fails evaluation while the gate is closed.
    ```
 
 3. During the approved window, retire the old Pi scrape and DaemonSet,
-   verify port 9100 is free on every Pi, then switch the three hosts to
+   verify port 9100 is free on every Pi, then switch one Pi at a time to
    the enabled revision. Verify listeners and reachability before installing
    the generated job. Confirm exactly one healthy scrape per Pi.
-4. Keep the enabled inventory and job reference in place for rollback
-   checks. Infrastructure validation requires all three Pi targets. Switch
-   all three Pis back to the recorded disabled revision and verify TCP port
-   9100 is free on each Pi. Only then follow the infrastructure runbook's
-   cluster rollback procedure to remove the job reference and restore the
-   DaemonSet and its scrape. Verify all three original targets are up.
+
+**Rollback to the chart:** Activate a reviewed revision with
+`skynetExportersEnabled = false;` on all three Pis, one at a time. Keep
+`NODE_EXPORTER_SCRAPE_CONFIG` pointing to the saved **enabled** inventory
+for the port checks; validation requires all three Pi targets. Stop if any
+Pi is unreachable or port 9100 is still in use. Only after all three ports
+are free, follow the infrastructure runbook's explicit `NODE_EXPORTER_MODE=cluster`
+rollback to restore the DaemonSet and its scrape. Verify all three original
+targets are up.
 
 ## Generate the central scrape job
 

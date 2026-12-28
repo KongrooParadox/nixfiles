@@ -126,7 +126,8 @@ in
         "vfat"
         "xfs"
       ];
-      blacklistedKernelModules = wifiBlacklist ++ btBlacklist;
+      # These headless Pis lack a bound BCM2711 HDMI DMA driver, so VC4 retries audio setup indefinitely.
+      blacklistedKernelModules = wifiBlacklist ++ btBlacklist ++ [ "vc4" ];
     };
 
     # The Pis are wired-only: end0 is DHCP-managed (the DHCP server reserves the
