@@ -24,6 +24,9 @@
 
     boot.kernelParams = [ "amdgpu.virtual_display=0000:01:00.0,1" ];
     protonPorts.dataDirectory = "/home/ops/Games/port-data";
+    protonPorts.pengvin.package = inputs.port-testbench.packages.x86_64-linux.pengvin-mjolnir;
+    # Keep the private ICD referenced by the player config out of the system Vulkan search path.
+    system.extraDependencies = [ inputs.port-testbench.packages.x86_64-linux.pengvin-radv ];
 
     environment.systemPackages = [
       (pkgs.writeShellApplication {
@@ -42,7 +45,7 @@
           tar -C "$state/tour-saves" --exclude='SARC*' -cf - 7952987A | tar -C "$saves" -xf -
 
           # Back Slot 2 before the first graphics submission on the BC-250.
-          /run/current-system/sw/bin/pengvin run --bench tour --precompile smart \
+          /run/current-system/sw/bin/pengvin run --bench tour --precompile all \
             --set "paths.saves=$saves" \
             --set experiments.slot2_demand=off \
             --set dev.keys.always=42-46:Enter,57-60:Enter,73-77:Enter,90-94:Enter

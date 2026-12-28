@@ -1651,6 +1651,36 @@
         "url": "https://iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b/z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih"
       }
     },
+    "pengvin-mjolnir": {
+      "inputs": {
+        "nixpkgs": [
+          "port-testbench",
+          "pengvin",
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "port-testbench",
+          "pengvin",
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798399726,
+        "narHash": "sha256-XqcM8kiHvSs0cORkuXxwUDv5hwuiMFebBK4OzxYMyjg=",
+        "ref": "unstable",
+        "rev": "d5df33fffc8f467e5877c65eac9f58db415c36a7",
+        "shallow": true,
+        "type": "git",
+        "url": "https://iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b/z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih"
+      },
+      "original": {
+        "ref": "unstable",
+        "rev": "d5df33fffc8f467e5877c65eac9f58db415c36a7",
+        "shallow": true,
+        "type": "git",
+        "url": "https://iris.radicle.network/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b/z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih"
+      }
+    },
     "plugins-tiny-md-nvim": {
       "flake": false,
       "locked": {
@@ -1686,14 +1716,15 @@
     "port-testbench": {
       "inputs": {
         "nixpkgs": "nixpkgs_10",
-        "pengvin": "pengvin"
+        "pengvin": "pengvin",
+        "pengvin-mjolnir": "pengvin-mjolnir"
       },
       "locked": {
-        "lastModified": 1798325468,
-        "narHash": "sha256-zE1e6zHJjdrLm7E4Hjrm7n4pRDt0gGAMwBvopDomtuY=",
+        "lastModified": 1798421382,
+        "narHash": "sha256-DhREf7mNUD/RThGLJfDapa5xI5Sud1fepWyMFg05iqM=",
         "owner": "KongrooParadox",
         "repo": "port-testbench",
-        "rev": "ca38503f67624f5a1399c89b4868c101ce4219bf",
+        "rev": "b52dc54c082f8782b2bf70537d418806e2b7b351",
         "type": "github"
       },
       "original": {
