@@ -241,6 +241,12 @@
           piHostConfigs = map (name: self.nixosConfigurations.${name}.config) piHosts;
         in
         {
+          pi-longhorn =
+            assert import ./tests/pi-longhorn.nix {
+              inherit lib piHosts;
+              inherit (self) nixosConfigurations;
+            };
+            pkgs.runCommand "check-pi-longhorn" { } "touch $out";
           cluster-network =
             assert lib.all (
               cfg:
