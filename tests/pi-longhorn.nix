@@ -28,6 +28,10 @@ let
     assert iscsi.enable && !iscsi.enableAutoLoginOut && iscsi.discoverPortal == null;
     assert iscsi.name == "iqn.2026-12.ovh.kongroo.skynet:${host}";
     assert builtins.elem "multi-user.target" on.systemd.services.iscsid.wantedBy;
+    assert
+      on.systemd.services.iscsid.serviceConfig.BindReadOnlyPaths == [
+        "${iscsi.package}/bin/iscsiadm:/usr/local/sbin/iscsiadm"
+      ];
     assert builtins.elem iscsi.package on.environment.systemPackages;
     assert builtins.elem "iscsi_tcp" on.boot.kernelModules;
     assert builtins.elem rule on.systemd.tmpfiles.rules;
