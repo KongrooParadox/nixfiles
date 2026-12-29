@@ -2,6 +2,7 @@
   config,
   host,
   lib,
+  pkgs,
   ...
 }:
 {
@@ -14,6 +15,11 @@
       enable = true;
       name = "iqn.2026-12.ovh.kongroo.skynet:${host}";
     };
+
+    # Longhorn enters iscsid's mount namespace with a conventional FHS PATH.
+    systemd.services.iscsid.serviceConfig.BindReadOnlyPaths = [
+      "${pkgs.openiscsi}/bin/iscsiadm:/usr/local/sbin/iscsiadm"
+    ];
 
     systemd.tmpfiles.rules = [ "d /var/lib/longhorn 0700 root root -" ];
   };
